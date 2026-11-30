@@ -36,15 +36,41 @@ Where it's defined:
 
 **Browser** ([`browser/`](browser)): Surfingkeys config, extension lists, and bookmarklets. Each bookmarklet `.js` file is the one-line `javascript:` URL to paste into a bookmark (`pbcopy < browser/invert-colors.js`). `invert-colors.js` inverts the page but leaves images alone; `invert-colors-including-images.js` inverts everything.
 
+## Browser control for coding agents
+
+Agents drive my real, signed-in browser from the shell, so they can read pages that need a login.
+
+**Firefox (main):** [`firefox-cli`](https://github.com/respawn-llc/firefox-cli) (global npm package) plus a Firefox extension that pairs with it. Its agent skill is installed for Claude Code with [`skills`](https://skills.sh):
+
+```sh
+npx skills@latest add respawn-llc/firefox-cli -g -a claude-code -s firefox-cli -y
+```
+
+`firefox-cli doctor` checks the extension connection. Approving the pairing gives anything that can run `firefox-cli` full control of the Firefox session, including cookies and signed-in sites.
+
+**Chromium alternative (documented, not installed):** Google's [Chrome DevTools CLI](https://developer.chrome.com/docs/devtools/agents/cli) is the `chrome-devtools` command from the `chrome-devtools-mcp` npm package (Apache-2.0). Commands go to a background daemon that drives Chrome over the DevTools Protocol. By default `chrome-devtools start` launches its own headless Chrome with a temporary profile. To use the signed-in profile instead, it attaches to the running Chrome (Chrome 144+):
+
+```sh
+npm i -g chrome-devtools-mcp@latest
+# enable chrome://inspect/#remote-debugging, then approve Chrome's prompt
+chrome-devtools start --autoConnect
+chrome-devtools list_pages
+chrome-devtools take_snapshot 1
+# Claude Code skill (re-copy after each update)
+cp -R "$(npm root -g)/chrome-devtools-mcp/skills/chrome-devtools-cli" ~/.claude/skills/
+```
+
+Compared with `firefox-cli`, it adds DevTools features (console, network, performance traces, Lighthouse), and it runs alone or attaches to a browser without an extension. Its usage statistics are on by default (`--usageStatistics=false` or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` turns them off).
+
 ## Dependency tracking
 
-Installed tools are recorded in plain-text lockfiles in [`packages/`](packages) (`pipx-packages.txt`, `global-npm-packages.txt`, `cargo-packages.txt`, `rust-toolchains.txt`, `bob-versions.txt`, `go-version.txt`), plus `lazy-lock.json` for Neovim plugins, so diffs show exactly what changed and when. Homebrew no longer supports macOS 13, so newer tools come from pipx, npm, cargo, or direct binary downloads.
+Installed tools are recorded in plain-text lockfiles in [`packages/`](packages) (`pipx-packages.txt`, `global-npm-packages.txt`, `cargo-packages.txt`, `rust-toolchains.txt`, `bob-versions.txt`, `go-version.txt`, `agent-skills.txt`), plus `lazy-lock.json` for Neovim plugins, so diffs show exactly what changed and when. Homebrew no longer supports macOS 13, so newer tools come from pipx, npm, cargo, or direct binary downloads.
 
 [`packages/archive/`](packages/archive) holds snapshots that are no longer maintained: the `brew-*.txt` lists, and `vscode-extensions.txt` from before I moved to Neovim. The VS Code settings under `Library/Application Support/Code/User/` are kept for the same reason.
 
 Weekly maintenance is one command, `wua`, defined in [`.aliases`](.aliases):
 
-- `wup` updates lazy.nvim plugins, pipx, global npm packages, rustup, and bob
+- `wup` updates lazy.nvim plugins, pipx, global npm packages, rustup, bob, and agent skills installed with `npx skills`
 - `wl` regenerates the lockfiles
 - `wuta` commits and pushes any lockfile changes
 
