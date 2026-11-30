@@ -119,8 +119,19 @@ alias skdl="less ~/packages/agent-skills.txt"
 # --- tmuxinator ---
 alias tx="tmuxinator"
 # txs: slots (sidecar v2). txss: v1 session, kept for rollback until v2 sticks.
-alias txs="tmuxinator start slots"
-alias txss="tmuxinator start session"
+# The layout is fixed per tmux server (tmux.conf reads TMUX_LAYOUT at start), so
+# switching needs `tmux kill-server` first.
+_txlayout() { # _txlayout LAYOUT PROJECT
+  local cur
+  cur=$(tmux show -gqv @layout 2>/dev/null)
+  if [ -n "$cur" ] && [ "$cur" != "$1" ]; then
+    echo "tmux server is running $cur; run 'tmux kill-server' first" >&2
+    return 1
+  fi
+  TMUX_LAYOUT=$1 tmuxinator start "$2"
+}
+txs() { _txlayout slots slots; }
+txss() { _txlayout sidecar session; }
 
 # --- yadm prompt ---
 alias ypt="yadm-prompt-toggle both"
