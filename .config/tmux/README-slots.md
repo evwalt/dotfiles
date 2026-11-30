@@ -49,7 +49,6 @@ a (last-window), B (status bar). find-window moved from f to g; the clock (t) is
 - `~/.config/tmux/sidecar.conf`: v1 hooks and bindings, moved out of tmux.conf unchanged
 
 ## Switching back to v1
-In `tmux.conf`, comment `source-file .../slots.conf` and uncomment
-`source-file .../sidecar.conf`, restart the tmux server, and use
-`txss` (`tmuxinator start session`). Once v2 sticks, drop `txss`,
+`txss` starts v1, `txs` starts v2. The layout is fixed per tmux server (`tmux.conf`
+reads `TMUX_LAYOUT` at start), so run `tmux kill-server` before switching. Once v2 sticks, drop `txss`,
 `session.yml`, `sidecar.conf`, and `sidecar-init.sh`.
