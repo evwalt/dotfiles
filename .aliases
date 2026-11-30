@@ -130,8 +130,10 @@ _txlayout() { # _txlayout LAYOUT PROJECT
   fi
   TMUX_LAYOUT=$1 tmuxinator start "$2"
 }
-txs() { _txlayout slots slots; }
-txss() { _txlayout sidecar session; }
+# `function` form: re-sourcing over the old txs/txss aliases can't alias-expand the names.
+unalias txs txss 2>/dev/null
+function txs { _txlayout slots slots; }
+function txss { _txlayout sidecar session; }
 
 # --- yadm prompt ---
 alias ypt="yadm-prompt-toggle both"
