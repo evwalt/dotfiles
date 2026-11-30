@@ -457,7 +457,8 @@ local function handyDictate()
 	hs.task.new("/Applications/Handy.app/Contents/MacOS/handy", nil, { "--toggle-transcription" }):start()
 end
 -- Browser swap: normally H-m is Firefox and H-i / H-g SPC are Chrome. Toggle Browsers (H-f d) flips
--- them and reloads, since the hints, search and hotkeys are all built from these labels at load.
+-- them and the default browser, then reloads, since the hints, search and hotkeys are all built from
+-- these labels at load.
 local browsersSwapped = hs.settings.get("browsersSwapped") or false
 local M_BROWSER = browsersSwapped and "Google Chrome" or "Firefox" -- H-m
 local I_BROWSER = browsersSwapped and "Firefox" or "Google Chrome" -- H-i, H-g SPC
@@ -466,6 +467,8 @@ if hs.settings.get("browsersJustSwapped") then
 	hs.alert.show("H-m: " .. M_BROWSER .. "\nH-i, H-g SPC: " .. I_BROWSER, PROMPT_STYLE)
 end
 local function toggleBrowsers()
+	-- The default browser follows H-m. macOS shows a confirm dialog; setting http also sets https.
+	hs.urlevent.setDefaultHandler("http", browsersSwapped and "org.mozilla.firefox" or "com.google.Chrome")
 	hs.settings.set("browsersSwapped", not browsersSwapped)
 	hs.settings.set("browsersJustSwapped", true)
 	hs.timer.doAfter(0, hs.reload) -- let the picker's key handler return first
@@ -533,7 +536,7 @@ local picker2Items = {
 		"Toggle Browsers",
 		toggleBrowsers,
 		status = function()
-			return browsersSwapped and "swapped" or "normal"
+			return browsersSwapped and "chrome" or "firefox" -- the H-m browser
 		end,
 	},
 	{
