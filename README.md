@@ -36,7 +36,7 @@ Where it's defined:
 
 **Browser** ([`browser/`](browser)): Surfingkeys config, extension lists, and bookmarklets. Each bookmarklet `.js` file is the one-line `javascript:` URL to paste into a bookmark (`pbcopy < browser/invert-colors.js`). `invert-colors.js` inverts the page but leaves images alone; `invert-colors-including-images.js` inverts everything.
 
-## Browser control for coding agents
+## Browser Control for Coding Agents
 
 Agents drive my real, signed-in browser from the shell, so they can read pages that need a login.
 
@@ -62,7 +62,7 @@ cp -R "$(npm root -g)/chrome-devtools-mcp/skills/chrome-devtools-cli" ~/.claude/
 
 Compared with `firefox-cli`, it adds DevTools features (console, network, performance traces, Lighthouse), and it runs alone or attaches to a browser without an extension. Its usage statistics are on by default (`--usageStatistics=false` or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` turns them off).
 
-## Dependency tracking
+## Dependency Tracking
 
 Installed tools are recorded in plain-text lockfiles in [`packages/`](packages) (`pipx-packages.txt`, `global-npm-packages.txt`, `cargo-packages.txt`, `rust-toolchains.txt`, `bob-versions.txt`, `go-version.txt`, `agent-skills.txt`), plus `lazy-lock.json` for Neovim plugins, so diffs show exactly what changed and when. Homebrew no longer supports macOS 13, so newer tools come from pipx, npm, cargo, or direct binary downloads.
 
@@ -74,7 +74,7 @@ Weekly maintenance is one command, `wua`, defined in [`.aliases`](.aliases):
 - `wl` regenerates the lockfiles
 - `wuta` commits and pushes any lockfile changes
 
-## Using it
+## Installation
 
 To try the whole setup on a fresh Mac (back up your own dotfiles first):
 
