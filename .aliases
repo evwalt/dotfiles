@@ -108,6 +108,14 @@ alias rl="rustup toolchain list > ~/packages/rust-toolchains.txt && cargo instal
 # "rustc display logs"
 alias rdl="less ~/packages/rust-toolchains.txt && less ~/packages/cargo-packages.txt"
 
+# --- skills (npx skills, global agent skills) ---
+# reinstall one: npx skills@latest add <source> -g -a claude-code -s <name> -y
+alias sku="DISABLE_TELEMETRY=1 npx -y skills@latest update -g -y"
+# "skills log": installed third-party skills from the lock file (own skills are in yadm-private)
+alias skl="jq -r '.skills | to_entries[] | \"\(.key)  \(.value.source)  \(.value.commit)\"' ~/.agents/.skill-lock.json > ~/packages/agent-skills.txt"
+# "skills display logs"
+alias skdl="less ~/packages/agent-skills.txt"
+
 # --- tmuxinator ---
 alias tx="tmuxinator"
 alias txs="tmuxinator start"
@@ -193,6 +201,7 @@ wup() {
   rustup update                     || { echo 'rustup failed'; failed=1; }
   NO_PROXY='*' cargo binstall -y bob-nvim || { echo 'bob self-update failed'; failed=1; }
   bob update                        || { echo 'bob failed'; failed=1; }
+  sku                               || { echo 'skills failed'; failed=1; }
   return $failed
 }
 # weekly log
@@ -202,6 +211,7 @@ wl() {
   ngl  || { echo 'ngl failed'; failed=1; }
   rl   || { echo 'rl failed'; failed=1; }
   bobl || { echo 'bobl failed'; failed=1; }
+  skl  || { echo 'skl failed'; failed=1; }
   return $failed
 }
 # yadm-public track all
@@ -213,6 +223,7 @@ wuta() {
     "$HOME/packages/rust-toolchains.txt"
     "$HOME/packages/cargo-packages.txt"
     "$HOME/packages/bob-versions.txt"
+    "$HOME/packages/agent-skills.txt"
   )
   yadm-public add -- "${files[@]}" || return 1
   if yadm-public diff --cached --quiet -- "${files[@]}"; then
