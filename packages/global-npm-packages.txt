@@ -9,6 +9,7 @@
 ├── corepack@0.36.0
 ├── emmet-ls@0.4.2
 ├── eslint@10.15.0
+├── firefox-cli@0.4.1
 ├── markdownlint-cli2@0.24.2
 ├── npm@12.2.3
 ├── opencode-ai@1.19.6
