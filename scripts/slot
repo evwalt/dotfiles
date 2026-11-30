@@ -5,7 +5,9 @@
 # Usage: slot show|zoom|split LETTER WINDOW_ID
 #          show:  bring the pane into its side, alone (others on that side are parked)
 #          zoom:  show, then zoom it to the whole window
-#          split: bring it in beside the pane already on its side
+#          split: bring it in beside the pane already on its side; on a pane that is
+#                 already showing, bring back what show/zoom parked or replaced
+#                 (a replaced pane returns to its old spot, above)
 #        slot tag LETTER   tag the calling pane (used by tmuxinator)
 # SLOT_SOCK targets a non-default tmux server (testing).
 t() { tmux ${SLOT_SOCK:+-S "$SLOT_SOCK"} "$@"; }
@@ -18,7 +20,7 @@ tag() { # tag LETTER PANE
   [ "$(side "$1")" = right ] && t set -p -t "$2" @sidecar 1
   return 0
 }
-park() { t break-pane -d -s "$1" -t "$STASH:"; }
+park() { t break-pane -d -s "$1" -t "$STASH:"; parked="$parked $1"; }
 
 mode=$1 key=$2 win=$3
 if [ "$mode" = tag ]; then tag "$key" "$TMUX_PANE"; exit; fi
@@ -45,20 +47,40 @@ other=$(echo "$panes" | awk -v s="$s" '$2!=s {print $1; exit}')
 target=$(echo "$panes" | awk -v s="$s" '$2==s && $3==1 {print $1}')
 [ -n "$target" ] || target=$(echo "$same" | head -1)
 
+parked=
 if echo "$same" | grep -qx "$p"; then
-  # Already visible: show/zoom clears the rest of its side.
-  [ "$mode" = split ] || for o in $same; do [ "$o" = "$p" ] || park "$o"; done
+  if [ "$mode" = split ]; then
+    # Split on itself: the pane it replaced goes back above it (its old spot), and the
+    # panes show/zoom parked from its side go back below it.
+    r=$(t show -pqv -t "$p" @slot_replaced)
+    [ -n "$r" ] && ! echo "$panes" | grep -q "^$r " && t join-pane -v -b -d -s "$r" -t "$p" 2>/dev/null
+    prev=$p
+    for o in $(t show -pqv -t "$p" @slot_parked); do
+      echo "$panes" | grep -q "^$o " && continue  # already back in the window
+      t join-pane -v -d -s "$o" -t "$prev" 2>/dev/null && prev=$o
+    done
+    t set -pu -t "$p" @slot_parked; t set -pu -t "$p" @slot_replaced
+  else
+    # Already visible: show/zoom clears the rest of its side.
+    for o in $same; do [ "$o" = "$p" ] || park "$o"; done
+  fi
 elif [ -z "$same" ]; then
   # Its side is empty: add it back as a full-height column, sidecar at 30% like v1.
   if [ "$s" = right ]; then t join-pane -h -f -d -l 30% -s "$p" -t "$other"
   else t join-pane -h -f -b -d -l 70% -s "$p" -t "$other"; fi
 elif [ "$mode" = split ]; then
-  t join-pane -v -d -s "$p" -t "$target"
+  # Coming back beside the pane that replaced it: return to its old spot, above.
+  if [ "$(t show -pqv -t "$target" @slot_replaced)" = "$p" ]; then
+    t join-pane -v -b -d -s "$p" -t "$target"; t set -pu -t "$target" @slot_replaced
+  else t join-pane -v -d -s "$p" -t "$target"; fi
 else
   t swap-pane -d -s "$p" -t "$target"
+  t set -p -t "$p" @slot_replaced "$target"
   for o in $same; do [ "$o" = "$target" ] || park "$o"; done
 fi
 
+# Remember what filling the side parked, so split on this pane can bring it back.
+[ -n "$parked" ] && t set -p -t "$p" @slot_parked "${parked# }"
 t select-pane -t "$p"
 [ "$mode" = zoom ] && t resize-pane -Z -t "$p"
 exit 0
