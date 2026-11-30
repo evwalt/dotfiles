@@ -82,5 +82,8 @@ fi
 # Remember what filling the side parked, so split on this pane can bring it back.
 [ -n "$parked" ] && t set -p -t "$p" @slot_parked "${parked# }"
 t select-pane -t "$p"
+# join/break/swap-pane fire no hooks: record the new arrangement as the reference that
+# `sidecar fit` scales on window resize (slots.conf), so the sidecar keeps its share.
+t set -w -t "$win" @sidecar_lay "$(t display -p -t "$win" '#{window_layout}')"
 [ "$mode" = zoom ] && t resize-pane -Z -t "$p"
 exit 0
