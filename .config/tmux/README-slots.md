@@ -28,7 +28,12 @@ Zoom for `. , '` is the shifted key: `> < "`.
 | prefix y <letter> | fill its own side; the other side stays           |
 | prefix y <LETTER> | fill the whole window (zoom)                      |
 | prefix e <letter> | split it into its side beside the current pane    |
+| prefix e <self>   | bring back what this pane parked or replaced (replaced one returns above) |
 | prefix z          | tmux default zoom toggle on the focused pane      |
+
+To expand a pane within its side and contract it again, staying in it: `prefix y o`, then
+`prefix e o`. Parked panes come back even without a letter.
+After `prefix f k` replaces `o`, `prefix e k` (or `prefix e o`) puts `o` back above `k`.
 
 If a side is empty (its last pane was closed), the slot comes back as a full-height column
 (sidecar 30%).
