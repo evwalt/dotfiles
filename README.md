@@ -22,7 +22,9 @@ Where it's defined:
 
 **Neovim** ([`.config/nvim`](.config/nvim)): lazy.nvim, LSP with blink.cmp, Telescope, Treesitter, conform, and nvim-lint. Prose gets grammar and spell checking through ltex, with a loose mode for notes that hides warnings on likely proper nouns ([`ltex-filter.lua`](.config/nvim/lua/config/ltex-filter.lua)).
 
-**tmux sidecar** ([`scripts/sidecar.rs`](scripts/sidecar.rs)): a group of panes that follows you from window to window and keeps its layout, with toggles to maximize either side. Written in Rust, wired up in [`tmux.conf`](.config/tmux/tmux.conf).
+**tmux sidecar** ([`scripts/sidecar.rs`](scripts/sidecar.rs)): a group of panes that follows you from window to window and keeps its layout, with toggles to maximize either side. Written in Rust, wired up in [`sidecar.conf`](.config/tmux/sidecar.conf).
+
+**tmux slots** (experimental, [`scripts/slot`](scripts/slot)): a simpler take on the sidecar in one window. Each pane gets a letter, and a key pair mirrored across both hands for Dvorak brings it into its column, zooms it, or splits it in; hidden panes wait in a stash session. A small shell script, wired up in [`slots.conf`](.config/tmux/slots.conf), with a key reference in [`README-slots.md`](.config/tmux/README-slots.md). One line in `tmux.conf` picks slots or the sidecar.
 
 **Hammerspoon** ([`.hammerspoon/init.lua`](.hammerspoon/init.lua)):
 

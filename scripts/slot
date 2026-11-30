@@ -1,0 +1,64 @@
+#!/bin/sh
+# Slots (sidecar v2). One window with a left column (u = ~, e = notes) and a right
+# column (o/k/j/q = Claude). Each pane carries its letter in @slot; right-column panes
+# also get @sidecar (border colour and "s" marker). Hidden panes wait in _slots.
+# Usage: slot show|zoom|split LETTER WINDOW_ID
+#          show:  bring the pane into its side, alone (others on that side are parked)
+#          zoom:  show, then zoom it to the whole window
+#          split: bring it in beside the pane already on its side
+#        slot tag LETTER   tag the calling pane (used by tmuxinator)
+# SLOT_SOCK targets a non-default tmux server (testing).
+t() { tmux ${SLOT_SOCK:+-S "$SLOT_SOCK"} "$@"; }
+STASH=_slots
+NOTES="$HOME/Library/CloudStorage/Dropbox/docs/notes"
+
+side() { case $1 in u | e) echo left ;; *) echo right ;; esac; }
+tag() { # tag LETTER PANE
+  t set -p -t "$2" @slot "$1"
+  [ "$(side "$1")" = right ] && t set -p -t "$2" @sidecar 1
+  return 0
+}
+park() { t break-pane -d -s "$1" -t "$STASH:"; }
+
+mode=$1 key=$2 win=$3
+if [ "$mode" = tag ]; then tag "$key" "$TMUX_PANE"; exit; fi
+[ -n "$key" ] && [ -n "$win" ] || { echo "usage: slot show|zoom|split LETTER WINDOW_ID" >&2; exit 2; }
+s=$(side "$key")
+
+t has-session -t "=$STASH" 2>/dev/null || t new-session -d -s "$STASH"
+
+# Find the slot's pane anywhere; create it (a plain shell) in the stash if it doesn't exist yet.
+p=$(t list-panes -a -F '#{@slot} #{pane_id}' | awk -v k="$key" '$1==k {print $2; exit}')
+if [ -z "$p" ]; then
+  dir=$HOME; [ "$key" = e ] && dir=$NOTES
+  p=$(t new-window -d -P -F '#{pane_id}' -t "$STASH:" -c "$dir")
+  tag "$key" "$p"
+fi
+
+# Work on the real layout, not a zoomed one.
+[ "$(t display -p -t "$win" '#{window_zoomed_flag}')" = 1 ] && t resize-pane -Z -t "$win"
+
+panes=$(t list-panes -t "$win" -F '#{pane_id} #{?@sidecar,right,left} #{pane_active}')
+same=$(echo "$panes" | awk -v s="$s" '$2==s {print $1}')
+other=$(echo "$panes" | awk -v s="$s" '$2!=s {print $1; exit}')
+# The pane to replace or split beside: the active one if it's on this side, else the first.
+target=$(echo "$panes" | awk -v s="$s" '$2==s && $3==1 {print $1}')
+[ -n "$target" ] || target=$(echo "$same" | head -1)
+
+if echo "$same" | grep -qx "$p"; then
+  # Already visible: show/zoom clears the rest of its side.
+  [ "$mode" = split ] || for o in $same; do [ "$o" = "$p" ] || park "$o"; done
+elif [ -z "$same" ]; then
+  # Its side is empty: add it back as a full-height column, sidecar at 30% like v1.
+  if [ "$s" = right ]; then t join-pane -h -f -d -l 30% -s "$p" -t "$other"
+  else t join-pane -h -f -b -d -l 70% -s "$p" -t "$other"; fi
+elif [ "$mode" = split ]; then
+  t join-pane -v -d -s "$p" -t "$target"
+else
+  t swap-pane -d -s "$p" -t "$target"
+  for o in $same; do [ "$o" = "$target" ] || park "$o"; done
+fi
+
+t select-pane -t "$p"
+[ "$mode" = zoom ] && t resize-pane -Z -t "$p"
+exit 0

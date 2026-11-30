@@ -118,7 +118,8 @@ alias skdl="less ~/packages/agent-skills.txt"
 
 # --- tmuxinator ---
 alias tx="tmuxinator"
-alias txs="tmuxinator start"
+# txs: slots (sidecar v2). txss: v1 session, kept for rollback until v2 sticks.
+alias txs="tmuxinator start slots"
 alias txss="tmuxinator start session"
 
 # --- yadm prompt ---
