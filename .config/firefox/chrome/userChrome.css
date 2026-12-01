@@ -1,0 +1,107 @@
+/* Harbor Night bars, hidden skinny vertical tabs, autohiding top bar.
+ *
+ * Modes, switched by Firefox's own ⌃U ("Open Tabs" sidebar panel). That panel is
+ * never drawn; whether it is open is only the pin switch.
+ *   unpinned (default): sidebar hidden; its skinny favicon strip slides in when you
+ *                       hover the left edge. Top bar hidden; slides down on hover.
+ *   pinned (⌃U):        skinny strip and top bar always shown.
+ * The launcher stays collapsed (sidebar.visibility = "always-show", never expanded).
+ */
+
+:root {
+  --hn-bg: #0c0c16;
+  --hn-bg-raised: #151626;
+  --hn-border: #33344f;
+  --hn-text: #c0c6d6;
+  --hn-bright: #dce1ec;
+  --hn-accent: #b1b9f9;
+
+  --hn-sidebar-w: 190px; /* expanded (pinned) width */
+  --hn-strip-pad: 2px;   /* space around favicons in the collapsed strip */
+  --hn-strip-w: calc(28px + 2 * var(--hn-strip-pad)); /* compact favicon pill + pads */
+  --hn-peek: 4px;        /* hover edge for hidden bars */
+  --hn-speed: 120ms;
+}
+
+/* ---------- colors ---------- */
+:root {
+  --lwt-accent-color: var(--hn-bg) !important;
+  --toolbox-bgcolor: var(--hn-bg) !important;
+  --toolbox-background-color: var(--hn-bg) !important;
+  --toolbox-background-color-inactive: var(--hn-bg) !important;
+  --toolbar-bgcolor: var(--hn-bg) !important;
+  --toolbar-color: var(--hn-text) !important;
+  --toolbox-text-color: var(--hn-text) !important;
+  --toolbar-field-background-color: var(--hn-bg-raised) !important;
+  --toolbar-field-focus-background-color: var(--hn-bg-raised) !important;
+  --toolbar-field-color: var(--hn-bright) !important;
+  --toolbar-field-focus-color: var(--hn-bright) !important;
+  --toolbar-field-focus-border-color: var(--hn-accent) !important;
+  --chrome-content-separator-color: var(--hn-border) !important;
+  --tab-selected-bgcolor: var(--hn-bg-raised) !important;
+  --tab-selected-textcolor: var(--hn-bright) !important;
+  --sidebar-background-color: var(--hn-bg) !important;
+  --sidebar-text-color: var(--hn-text) !important;
+  --sidebar-border-color: var(--hn-border) !important;
+  --focus-outline-color: var(--hn-accent) !important;
+  --arrowpanel-background: var(--hn-bg-raised) !important;
+  --arrowpanel-color: var(--hn-text) !important;
+  --arrowpanel-border-color: var(--hn-border) !important;
+}
+/* Selected tab ring: Firefox default is a violet-to-orange gradient. */
+:root, #tabbrowser-tabs, .tabbrowser-tab {
+  --tab-border-color-selected: var(--hn-accent) !important;
+  --tab-border-color-selected-leading: var(--hn-accent) !important;
+  --tab-border-color-selected-trailing: var(--hn-accent) !important;
+}
+/* macOS draws translucent "vibrancy" behind the chrome; make it opaque. */
+body, #navigator-toolbox, #nav-bar, #PersonalToolbar, #sidebar-container {
+  background-color: var(--hn-bg) !important;
+  color: var(--hn-text) !important;
+}
+body::after, #navigator-toolbox::after { appearance: none !important; }
+#navigator-toolbox { border-bottom: 1px solid var(--hn-border) !important; }
+#sidebar-container { border-inline-end: 1px solid var(--hn-border) !important; }
+
+/* ---------- skinny strip ---------- */
+:root, #sidebar-main, #tabbrowser-tabs, #vertical-tabs {
+  --tab-margin-inline-inner: var(--hn-strip-pad) !important;
+  --sidebar-launcher-button-padding-inline: var(--hn-strip-pad) !important;
+}
+#sidebar-container {
+  width: var(--hn-strip-w) !important;
+  min-width: var(--hn-strip-w) !important;
+  max-width: var(--hn-strip-w) !important;
+}
+#sidebar-launcher-splitter { display: none !important; }
+
+/* ---------- pin switch: Open Tabs panel, never shown ---------- */
+#sidebar-box:has(#sidebar[src*="sidebar-opentabs"]),
+#sidebar-box:has(#sidebar[src*="sidebar-opentabs"]) + #sidebar-splitter {
+  display: none !important;
+}
+
+/* ---------- unpinned: hide both bars until hover ---------- */
+:root:not(:has(#sidebar-box:not([hidden]) #sidebar[src*="sidebar-opentabs"])) {
+  /* Strip takes only --hn-peek of layout and slides over the page on hover. */
+  & #sidebar-container {
+    margin-inline-end: calc(var(--hn-peek) - var(--hn-strip-w)) !important;
+    position: relative;
+    z-index: 5 !important;
+    transform: translateX(calc(var(--hn-peek) - var(--hn-strip-w)));
+    transition: transform var(--hn-speed) ease;
+  }
+  & #sidebar-container:is(:hover, :focus-within, :has([open])) { transform: none; }
+
+  & #navigator-toolbox {
+    position: fixed !important;
+    inset-inline: 0;
+    top: 0;
+    z-index: 10 !important;
+    transform: translateY(calc(-100% + var(--hn-peek)));
+    transition: transform var(--hn-speed) ease;
+  }
+  & #navigator-toolbox:is(:hover, :focus-within, :has([open], [panelopen])) {
+    transform: none;
+  }
+}
