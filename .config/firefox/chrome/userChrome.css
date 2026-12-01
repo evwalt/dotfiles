@@ -1,10 +1,10 @@
-/* Harbor Night bars, hidden skinny vertical tabs, autohiding top bar.
+/* Harbor Night bars, hidden narrow vertical tabs, autohiding top bar.
  *
  * Modes, switched by Firefox's own ⌃U ("Open Tabs" sidebar panel). That panel is
  * never drawn; whether it is open is only the pin switch.
- *   unpinned (default): sidebar hidden; its skinny favicon strip slides in when you
+ *   unpinned (default): sidebar hidden; its narrow icon-only strip slides in when you
  *                       hover the left edge. Top bar hidden; slides down on hover.
- *   pinned (⌃U):        skinny strip and top bar always shown.
+ *   pinned (⌃U):        narrow strip and top bar always shown.
  * The launcher stays collapsed (sidebar.visibility = "always-show", never expanded).
  */
 
@@ -63,7 +63,7 @@ body::after, #navigator-toolbox::after { appearance: none !important; }
 #navigator-toolbox { border-bottom: 1px solid var(--hn-border) !important; }
 #sidebar-container { border-inline-end: 1px solid var(--hn-border) !important; }
 
-/* ---------- skinny strip ---------- */
+/* ---------- narrow strip ---------- */
 :root, #sidebar-main, #tabbrowser-tabs, #vertical-tabs {
   --tab-margin-inline-inner: var(--hn-strip-pad) !important;
   --sidebar-launcher-button-padding-inline: var(--hn-strip-pad) !important;
