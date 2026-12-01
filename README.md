@@ -34,15 +34,17 @@ Where it's defined:
 
 **Scripts** ([`scripts/`](scripts)): small tools such as `ct` (terminal countdown timer), `msgs` (read iMessages with contact names, read-only), and `ytt` (save a YouTube transcript).
 
-**Firefox** ([`.config/firefox`](.config/firefox)): a [`userChrome.css`](.config/firefox/chrome/userChrome.css) that gives the default theme Harbor Night bars and hides the vertical tabs and the top bar until hovered, with the tabs as a narrow, icon-only strip (Firefox's collapsed sidebar). CSS can't listen for keys, so `⌃U` pins both bars by reusing Firefox's own Open Tabs panel as the switch; the panel itself is never drawn. [`user.js`](.config/firefox/user.js) turns that on and holds my profile preferences, curated by hand rather than copied from `prefs.js`. Both are symlinked into the profile (commands at the top of `user.js`), and Firefox reapplies `user.js` on every start, so a setting changed in the UI reverts unless it's changed there too.
+## Browser
 
-**Browser** ([`browser/`](browser)): Surfingkeys config, extension lists, and bookmarklets. Each bookmarklet `.js` file is the one-line `javascript:` URL to paste into a bookmark (`pbcopy < browser/invert-colors.js`). `invert-colors.js` inverts the page but leaves images alone; `invert-colors-including-images.js` inverts everything.
+**Firefox UI** ([`.config/firefox`](.config/firefox)): [`userChrome.css`](.config/firefox/chrome/userChrome.css) gives the default theme Harbor Night colors and hides the top bar and the vertical tabs until hovered, with the tabs shown as Firefox's collapsed, icon-only sidebar. `⌃U` pins both. CSS can't respond to keys, so the switch is Firefox's own Open Tabs panel, which the CSS never draws. [`user.js`](.config/firefox/user.js) enables this and holds my hand-picked preferences (not a copy of `prefs.js`). Firefox reapplies it at every start, so a setting changed in the UI reverts unless `user.js` changes too. Both files are symlinked into the profile; the commands are at the top of `user.js`.
 
-## Browser Control for Coding Agents
+**Extensions and bookmarklets** ([`browser/`](browser)): Surfingkeys config, extension lists, and bookmarklets. Each bookmarklet `.js` file is the one-line `javascript:` URL to paste into a bookmark (`pbcopy < browser/invert-colors.js`). `invert-colors.js` inverts the page but leaves images alone; `invert-colors-including-images.js` inverts everything.
 
-Agents drive my real, signed-in browser from the shell, so they can read pages that need a login.
+### Agent Control
 
-**Firefox (main):** [`firefox-cli`](https://github.com/respawn-llc/firefox-cli) (global npm package) plus a Firefox extension that pairs with it. Its agent skill is installed for Claude Code with [`skills`](https://skills.sh):
+Coding agents drive my real, signed-in browser from the shell, so they can read pages that need a login.
+
+**Firefox (in use):** [`firefox-cli`](https://github.com/respawn-llc/firefox-cli) (global npm package) plus a Firefox extension that pairs with it. Its agent skill is installed for Claude Code with [`skills`](https://skills.sh):
 
 ```sh
 npx skills@latest add respawn-llc/firefox-cli -g -a claude-code -s firefox-cli -y
@@ -50,7 +52,7 @@ npx skills@latest add respawn-llc/firefox-cli -g -a claude-code -s firefox-cli -
 
 `firefox-cli doctor` checks the extension connection. Approving the pairing gives anything that can run `firefox-cli` full control of the Firefox session, including cookies and signed-in sites.
 
-**Chromium alternative (documented, not installed):** Google's [Chrome DevTools CLI](https://developer.chrome.com/docs/devtools/agents/cli) is the `chrome-devtools` command from the `chrome-devtools-mcp` npm package (Apache-2.0). Commands go to a background daemon that drives Chrome over the DevTools Protocol. By default `chrome-devtools start` launches its own headless Chrome with a temporary profile. To use the signed-in profile instead, it attaches to the running Chrome (Chrome 144+):
+**Chromium alternative (documented, not installed):** Google's [Chrome DevTools CLI](https://developer.chrome.com/docs/devtools/agents/cli) (`chrome-devtools`, from the `chrome-devtools-mcp` npm package, Apache-2.0) sends commands to a background daemon that drives Chrome over the DevTools Protocol. By default it launches its own headless Chrome with a temporary profile; to use the signed-in profile, it attaches to the running Chrome (144+):
 
 ```sh
 npm i -g chrome-devtools-mcp@latest
@@ -62,7 +64,7 @@ chrome-devtools take_snapshot 1
 cp -R "$(npm root -g)/chrome-devtools-mcp/skills/chrome-devtools-cli" ~/.claude/skills/
 ```
 
-Compared with `firefox-cli`, it adds DevTools features (console, network, performance traces, Lighthouse), and it runs alone or attaches to a browser without an extension. Its usage statistics are on by default (`--usageStatistics=false` or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` turns them off).
+Compared with `firefox-cli`, it adds DevTools features (console, network, performance traces, Lighthouse) and needs no extension. Usage statistics are on by default (`--usageStatistics=false` or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` turns them off).
 
 ## Dependency Tracking
 
