@@ -216,7 +216,27 @@ return {
 		})
 		vim.lsp.enable("tailwindcss")
 
-		vim.lsp.config("ts_ls", { capabilities = capabilities })
+		-- Start ts_ls only inside a JS/TS project. lspconfig falls back to the cwd, and outside a
+		-- project (e.g. ~/.config/firefox/user.js) tsserver finds no TypeScript and errors on start.
+		local ts_ls_root_dir = vim.lsp.config.ts_ls.root_dir
+		vim.lsp.config("ts_ls", {
+			capabilities = capabilities,
+			root_dir = function(bufnr, on_dir)
+				local project = vim.fs.root(bufnr, {
+					"package.json",
+					"tsconfig.json",
+					"jsconfig.json",
+					"package-lock.json",
+					"yarn.lock",
+					"pnpm-lock.yaml",
+					"bun.lockb",
+					"bun.lock",
+				})
+				if project then
+					ts_ls_root_dir(bufnr, on_dir)
+				end
+			end,
+		})
 		vim.lsp.enable("ts_ls")
 
 		vim.lsp.config("tinymist", {
