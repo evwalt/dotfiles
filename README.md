@@ -6,7 +6,7 @@ It's a personal config, not a framework. Borrow whatever's useful; the pieces be
 
 ## Theme: Harbor Night
 
-A custom low-glare dark palette with a periwinkle accent and muted accent colors, applied across Alacritty, Neovim, tmux, Zsh, delta, lazygit, Hammerspoon, and Claude Code.
+A custom low-glare dark palette with a periwinkle accent and muted accent colors, applied across Alacritty, Neovim, tmux, Zsh, delta, lazygit, Hammerspoon, Firefox, and Claude Code.
 
 ![Harbor Night in Neovim](.github/assets/harbor-night-nvim.png)
 
@@ -33,6 +33,8 @@ Where it's defined:
 - A focus border for Firefox when more than one window is open
 
 **Scripts** ([`scripts/`](scripts)): small tools such as `ct` (terminal countdown timer), `msgs` (read iMessages with contact names, read-only), and `ytt` (save a YouTube transcript).
+
+**Firefox** ([`.config/firefox`](.config/firefox)): a [`userChrome.css`](.config/firefox/chrome/userChrome.css) that gives the default theme Harbor Night bars and hides the vertical tabs and the top bar until hovered, with the tabs as a narrow, icon-only strip (Firefox's collapsed sidebar). CSS can't listen for keys, so `⌃U` pins both bars by reusing Firefox's own Open Tabs panel as the switch; the panel itself is never drawn. [`user.js`](.config/firefox/user.js) turns that on and holds my profile preferences, curated by hand rather than copied from `prefs.js`. Both are symlinked into the profile (commands at the top of `user.js`), and Firefox reapplies `user.js` on every start, so a setting changed in the UI reverts unless it's changed there too.
 
 **Browser** ([`browser/`](browser)): Surfingkeys config, extension lists, and bookmarklets. Each bookmarklet `.js` file is the one-line `javascript:` URL to paste into a bookmark (`pbcopy < browser/invert-colors.js`). `invert-colors.js` inverts the page but leaves images alone; `invert-colors-including-images.js` inverts everything.
 
