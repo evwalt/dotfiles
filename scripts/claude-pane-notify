@@ -46,8 +46,8 @@ $msg}"
     alert $text
     mkdir -p $state
     # Detached repeat loop; the clear hook kills it once the prompt is answered.
-    ( for i in {1..180}; do
-        sleep 10
+    ( for i in {1..60}; do
+        sleep 30
         tmux display -p -t $pane '' >/dev/null 2>&1 || break  # pane closed
         alert $text
       done
