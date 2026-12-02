@@ -37,7 +37,21 @@ js='(() => {
   const M = "\u{1F916} ", IDLE_MS = 300000, d = document, root = d.documentElement;
   root.dataset.ffcliUntil = String(Date.now() + IDLE_MS);
   const mark = () => {
-    if (Number(root.dataset.ffcliUntil) > Date.now() && !d.title.startsWith(M)) d.title = M + d.title;
+    if (!(Number(root.dataset.ffcliUntil) > Date.now())) return;
+    if (!d.title.startsWith(M)) d.title = M + d.title;
+    if (d.getElementById("ffcli-agent")) return;
+    // In-page frame + label; ignores the mouse and screen readers, so it never blocks the page.
+    const o = d.createElement("div");
+    o.id = "ffcli-agent";
+    o.setAttribute("aria-hidden", "true");
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;" +
+      "box-shadow:inset 0 0 0 3px #dbbd84,inset 0 0 24px rgba(219,189,132,.35)";
+    const t = d.createElement("div");
+    t.textContent = "\u{1F916} AI agent is using this tab";
+    t.style.cssText = "position:absolute;right:12px;bottom:12px;padding:4px 10px;border-radius:999px;" +
+      "background:#0c0c16;color:#dbbd84;border:1px solid #dbbd84;font:500 12px/1.4 -apple-system,system-ui,sans-serif";
+    o.append(t);
+    root.append(o);
   };
   mark();
   if (root.dataset.ffcliWatch) return true;
@@ -49,6 +63,7 @@ js='(() => {
     clearInterval(timer); obs.disconnect();
     delete root.dataset.ffcliWatch; delete root.dataset.ffcliUntil;
     if (d.title.startsWith(M)) d.title = d.title.slice(M.length);
+    d.getElementById("ffcli-agent")?.remove();
   }, 15000);
   return true;
 })()'
