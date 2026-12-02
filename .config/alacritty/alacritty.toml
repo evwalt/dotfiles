@@ -56,10 +56,11 @@ white   = "#dce1ec"
 # Dim colors: Alacritty's default 0.66 dimming, except white. Claude Code
 # (dark-ansi base) draws removed diff lines as dim white; keep it the normal
 # text white so removed lines read like added ones (the red background marks them).
+# Green and red are dimmed less (0.85): Claude Code draws diff counts (+49 -10) in dim green/red.
 [colors.dim]
 black   = "#1d1e2e"
-red     = "#945860"
-green   = "#6b8356"
+red     = "#be717c"
+green   = "#92b375"
 yellow  = "#917d57"
 blue    = "#54708a"
 magenta = "#7a6381"
