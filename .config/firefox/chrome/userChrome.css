@@ -105,3 +105,12 @@ body::after, #navigator-toolbox::after { appearance: none !important; }
     transform: none;
   }
 }
+
+/* ---------- agent tabs ----------
+ * ~/.local/shims/firefox-cli prefixes "🤖 " to the title of a tab an agent is using
+ * (dropped after 5 idle minutes), so a sand ring marks it in the strip: don't close. */
+:root { --hn-agent: #dbbd84; }
+.tabbrowser-tab[label^="🤖"] .tab-background {
+  outline: 2px solid var(--hn-agent) !important;
+  outline-offset: -2px;
+}

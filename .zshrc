@@ -386,6 +386,8 @@ export NVM_DIR="$HOME/.nvm"
 _nvm_major=$(<"$NVM_DIR/alias/default"); _nvm_bin=("$NVM_DIR"/versions/node/v${_nvm_major#v}.*(Nn[-1]))
 (( $#_nvm_bin )) && export PATH="$_nvm_bin/bin:$PATH"
 unset _nvm_major _nvm_bin
+# Wrappers that must shadow nvm global bins (firefox-cli tab marker).
+export PATH="$HOME/.local/shims:$PATH"
 nvm()  { unset -f nvm node npm npx; . "$NVM_DIR/nvm.sh"; nvm "$@"; }
 node() { unset -f nvm node npm npx; . "$NVM_DIR/nvm.sh"; node "$@"; }
 npm()  { unset -f nvm node npm npx; . "$NVM_DIR/nvm.sh"; npm "$@"; }
