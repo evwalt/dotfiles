@@ -553,6 +553,19 @@ local picker2Items = {
 	},
 	{ "r", "Skim" },
 	{
+		"w",
+		"Toggle Menu Bar",
+		function()
+			hs.osascript.applescript(
+				'tell application "System Events" to tell dock preferences to set autohide menu bar to not autohide menu bar'
+			)
+		end,
+		status = function()
+			local out = hs.execute("defaults read NSGlobalDomain _HIHideMenuBar 2>/dev/null")
+			return out:match("1") and "auto-hide" or "shown"
+		end,
+	},
+	{
 		"delete",
 		"Show Hyper Keys", -- reference view only; search (s) runs them
 		function()
