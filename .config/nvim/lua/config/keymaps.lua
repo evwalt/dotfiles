@@ -6,6 +6,7 @@ vim.keymap.set("n", "<space>z", "<cmd>set wrap!<CR>", { desc = "Toggle wrap" })
 
 --- Buffers ---
 vim.keymap.set("n", "<space>q", "<cmd>qall<CR>", { desc = "Quit all" })
+vim.keymap.set("n", "<space>Q", "<cmd>xall<CR>", { desc = "Write all and quit" })
 vim.keymap.set("n", "<space>x", "<cmd>bd<CR>", { desc = "Delete buffer" })
 vim.keymap.set("n", "<space><space>xf", "<cmd>bd!<CR>", { desc = "Force delete buffer" })
 vim.keymap.set("n", "<space><space>qf", "<cmd>qall!<CR>", { desc = "Force quit all" })
