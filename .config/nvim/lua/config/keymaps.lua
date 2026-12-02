@@ -1,29 +1,14 @@
 --- Keymaps ---
 
 --- Write, Quit, Wrap, Set Cursor Column, & Source ---
-vim.keymap.set("n", "<space>w", ":w<CR>", { desc = "Write file" })
--- vim.keymap.set('n', '<space>v', function() vim.lsp.buf.format() end)
--- vim.keymap.set('n', '<space>m', function()
---     vim.lsp.buf.format()
---     vim.cmd('w')
--- end)
--- vim.keymap.set("n", "<space>q", ":q<CR>")
-vim.keymap.set("n", "<space>z", ":set wrap!<CR>", { desc = "Toggle wrap" })
-
---- Netrw ---
--- vim.keymap.set('n', '<space>e', function()
---     if vim.bo.filetype == 'netrw' then
---         vim.cmd(':e #')
---     else
---         vim.cmd(':Ex')
---     end
--- end)
+vim.keymap.set("n", "<space>w", "<cmd>w<CR>", { desc = "Write file" })
+vim.keymap.set("n", "<space>z", "<cmd>set wrap!<CR>", { desc = "Toggle wrap" })
 
 --- Buffers ---
-vim.keymap.set("n", "<space>q", ":bd<CR>", { desc = "Delete buffer" })
-vim.keymap.set("n", "<space>x", ":bd<CR>", { desc = "Delete buffer" })
-vim.keymap.set("n", "<space><space>xf", ":bd!<CR>", { desc = "Force delete buffer" })
-vim.keymap.set("n", "<space><space>qf", ":bd!<CR>", { desc = "Force delete buffer" })
+vim.keymap.set("n", "<space>q", "<cmd>qall<CR>", { desc = "Quit all" })
+vim.keymap.set("n", "<space>x", "<cmd>bd<CR>", { desc = "Delete buffer" })
+vim.keymap.set("n", "<space><space>xf", "<cmd>bd!<CR>", { desc = "Force delete buffer" })
+vim.keymap.set("n", "<space><space>qf", "<cmd>qall!<CR>", { desc = "Force quit all" })
 vim.keymap.set("n", "<space><space>f", function()
 	local path = vim.fn.fnamemodify(vim.fn.expand("%:p"), ":~")
 	if path == "" then
@@ -41,7 +26,7 @@ vim.keymap.set("n", "<space>h", "<C-w>", { desc = "Window commands" })
 vim.keymap.set("t", "<esc><esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
 
 --- Diagnostics Float ---
-vim.keymap.set("n", "<space>d", ":lua vim.diagnostic.open_float()<CR>", { desc = "Diagnostics float" })
+vim.keymap.set("n", "<space>d", "<cmd>lua vim.diagnostic.open_float()<CR>", { desc = "Diagnostics float" })
 
 --- Diagnostics Inline ---
 vim.keymap.set("n", "<space><space>td", function()
