@@ -114,3 +114,10 @@ body::after, #navigator-toolbox::after { appearance: none !important; }
   outline: 2px solid var(--hn-agent) !important;
   outline-offset: -2px;
 }
+
+/* Square content corners: the sidebar revamp rounds and clips the page area, which
+ * cut off the agent frame at the top left. */
+#tabbrowser-tabbox, #tabbrowser-tabpanels, .browserContainer, .browserStack,
+.browserStack > browser {
+  border-radius: 0 !important;
+}
