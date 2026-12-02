@@ -118,7 +118,7 @@ alias skdl="less ~/packages/agent-skills.txt"
 
 # --- tmuxinator ---
 alias tx="tmuxinator"
-# txs: slots (sidecar v2). txss: v1 session, kept for rollback until v2 sticks.
+# txs: v1 sidecar session. txss: slots (sidecar v2).
 # The layout is fixed per tmux server (tmux.conf reads TMUX_LAYOUT at start), so
 # switching needs `tmux kill-server` first.
 _txlayout() { # _txlayout LAYOUT PROJECT
@@ -132,8 +132,8 @@ _txlayout() { # _txlayout LAYOUT PROJECT
 }
 # `function` form: re-sourcing over the old txs/txss aliases can't alias-expand the names.
 unalias txs txss 2>/dev/null
-function txs { _txlayout slots slots; }
-function txss { _txlayout sidecar session; }
+function txs { _txlayout sidecar session; }
+function txss { _txlayout slots slots; }
 
 # --- yadm prompt ---
 alias ypt="yadm-prompt-toggle both"
