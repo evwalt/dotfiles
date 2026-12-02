@@ -1,0 +1,58 @@
+#!/bin/zsh
+# Wrapper around the real firefox-cli (npm global, nvm bin): after a command that acts
+# on a tab, prefixes that tab's title with a robot marker so it is visibly in use by an
+# agent. userChrome.css outlines tabs whose label starts with the marker. The marker
+# drops itself after IDLE_MS without another command on that page, and on navigation.
+# Shadows the real binary via ~/.local/shims, which ~/.zshrc puts ahead of nvm's bin.
+
+self_dir=${0:A:h}
+real=$(PATH=${${PATH//$self_dir:/}//:$self_dir/} command -v firefox-cli) || {
+  print -u2 "firefox-cli wrapper: real firefox-cli not found on PATH"; exit 127; }
+
+"$real" "$@"
+rc=$?
+(( rc == 0 )) || exit $rc
+
+# Skip help/version, commands that don't target a single existing tab, and commands
+# whose target is a tab they create (the agent's next command on it marks it).
+for a in "$@"; do [[ $a == (-h|--help|--version) ]] && exit 0; done
+case "$1:$2" in
+  (setup:*|doctor:*|unpair:*|capabilities:*|connect:*|notify:*|window:*|batch:*) exit 0 ;;
+  (tab:new|tab:close|tab:|tab:--*) exit 0 ;;
+esac
+[[ $1 == open && " $* " == *" --new-tab "* ]] && exit 0
+
+# Pass through only the original targeting flags.
+target=()
+for (( i = 2; i <= $#; i++ )); do
+  case ${@[i]} in
+    (--window|--tab) target+=(${@[i]} ${@[i+1]}); (( i++ )) ;;
+    (--window=*|--tab=*) target+=(${@[i]}) ;;
+  esac
+done
+# `tab select <target>` points at a tab without --tab.
+[[ $1:$2 == tab:select && -n $3 && $3 != -* && -z ${target[(r)--tab*]} ]] && target+=(--tab $3)
+
+js='(() => {
+  const M = "\u{1F916} ", IDLE_MS = 300000, d = document, root = d.documentElement;
+  root.dataset.ffcliUntil = String(Date.now() + IDLE_MS);
+  const mark = () => {
+    if (Number(root.dataset.ffcliUntil) > Date.now() && !d.title.startsWith(M)) d.title = M + d.title;
+  };
+  mark();
+  if (root.dataset.ffcliWatch) return true;
+  root.dataset.ffcliWatch = "1";
+  const obs = new MutationObserver(mark);
+  obs.observe(d.head || root, { childList: true, characterData: true, subtree: true });
+  const timer = setInterval(() => {
+    if (Number(root.dataset.ffcliUntil) > Date.now()) return;
+    clearInterval(timer); obs.disconnect();
+    delete root.dataset.ffcliWatch; delete root.dataset.ffcliUntil;
+    if (d.title.startsWith(M)) d.title = d.title.slice(M.length);
+  }, 15000);
+  return true;
+})()'
+
+# Best effort: the marker never changes the real command's output or exit status.
+"$real" eval -b "$(print -rn -- "$js" | base64)" "${target[@]}" >/dev/null 2>&1
+exit 0
