@@ -2,13 +2,34 @@
 # Wrapper around the real firefox-cli (npm global, nvm bin): after a command that acts
 # on a tab, prefixes that tab's title with a robot marker so it is visibly in use by an
 # agent. userChrome.css outlines tabs whose label starts with the marker. The marker
-# drops itself after IDLE_MS without another command on that page, and on navigation.
+# drops itself after IDLE_MS without another command, on navigation, or with clear-agent.
 # Shadows the real binary via ~/.local/shims, which ~/.zshrc puts ahead of nvm's bin.
 
 self_dir=${0:A:h}
 real=$(PATH=${${PATH//$self_dir:/}//:$self_dir/} command -v firefox-cli) || {
   print -u2 "firefox-cli wrapper: real firefox-cli not found on PATH"; exit 127; }
 
+if [[ $1 == clear-agent ]]; then
+  shift
+  if [[ $1 == (-h|--help) ]]; then
+    print 'Usage: firefox-cli clear-agent [--window <target>] [--tab <target>]'
+    exit 0
+  fi
+  "$real" eval --stdin "$@" >/dev/null <<'JS'
+(() => {
+  const root = document.documentElement, marker = "\u{1F916} ";
+  root.dataset.ffcliCleared = String(Date.now());
+  delete root.dataset.ffcliUntil;
+  if (document.title.startsWith(marker)) document.title = document.title.slice(marker.length);
+  document.getElementById("ffcli-agent")?.remove();
+  return true;
+})()
+JS
+  exit $?
+fi
+
+zmodload zsh/datetime
+typeset -i mark_requested_at=$(( EPOCHREALTIME * 1000 ))
 "$real" "$@"
 rc=$?
 (( rc == 0 )) || exit $rc
@@ -35,6 +56,7 @@ done
 
 js='(() => {
   const M = "\u{1F916} ", IDLE_MS = 300000, d = document, root = d.documentElement;
+  if (Number(root.dataset.ffcliCleared) >= requestTime) return false;
   root.dataset.ffcliUntil = String(Date.now() + IDLE_MS);
   const mark = () => {
     if (!(Number(root.dataset.ffcliUntil) > Date.now())) return;
@@ -69,11 +91,15 @@ js='(() => {
 })()'
 
 # Best effort: the marker never changes the real command's output or exit status.
-print -rn -- "$js" | "$real" eval --stdin "${target[@]}" >/dev/null 2>&1
+mark_tab() {
+  print -r -- "const requestTime = $mark_requested_at;" "$js" |
+    "$real" eval --stdin "${target[@]}" >/dev/null 2>&1
+}
+mark_tab
 # `open` (and actions that may navigate) can return before the new page commits, so
 # that first mark lands on the old document. Re-mark in the background as it loads;
 # the script is idempotent.
 if [[ $1 == (open|click|press|back|forward|reload) ]]; then
-  ( for s in 1 2 4; do sleep $s; print -rn -- "$js" | "$real" eval --stdin "${target[@]}" >/dev/null 2>&1; done ) &!
+  ( for s in 1 2 4; do sleep $s; mark_tab; done ) &!
 fi
 exit 0
