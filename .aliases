@@ -12,6 +12,12 @@ alias cor="codex resume"
 alias cos="yadm-private add ~/.codex/config.toml ~/.codex/AGENTS.md ~/.codex/sessions ~/.codex/history.jsonl ~/.codex/session_index.jsonl"
 alias coc="yadm-private commit -m 'chore(codex): sync config, session history, and transcripts'"
 alias coap="cos && coc && yadm-private push"
+# cow: what Codex is doing. Running jobs, then today's newest sessions; a job whose
+# newest session time stops moving is stuck (for example waiting on stdin).
+cow() {
+	pgrep -fl "codex (exec|review)" || echo "no Codex jobs running"
+	ls -lt ~/.codex/sessions/$(date +%Y/%m/%d) 2>/dev/null | sed -n '2,4p'
+}
 
 # --- dropbox ---
 alias cdd="cd ~/Library/CloudStorage/Dropbox/"
