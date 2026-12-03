@@ -532,7 +532,7 @@ local picker1Items = {
 }
 hs.hotkey.bind(hyper, "G", actionPicker("Picker 1 (H-g)", picker1Items))
 local picker2Items = {
-	{ "f", "Finder" },
+	{ "f", "Activity Monitor" },
 	{
 		"d",
 		"Toggle Browsers",
@@ -607,7 +607,7 @@ local hyperKeys = {
 	{ "t", "(Mouse Mode)" },
 	{ "n", "(Arrows Mode)" },
 	{ "w", "(Volume Mode)" },
-	{ "s", "Activity Monitor" },
+	{ "s", "Finder" },
 	{ "b", "Messages" },
 	{ "m", M_BROWSER },
 	{ "v", "Alacritty" },
