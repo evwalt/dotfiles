@@ -1,0 +1,23 @@
+#!/bin/zsh
+# Codex passes the completion event as a JSON argument.
+cwd=$(jq -er 'select(.type == "agent-turn-complete") | .cwd // ""' <<<"${1:-}" 2>/dev/null) || exit 0
+project=${cwd:t}
+message="Codex finished${project:+: $project}"
+
+visible=0
+if [[ -n $TMUX_PANE ]]; then
+  format='#{&&:#{session_attached},#{&&:#{window_active},#{?window_zoomed_flag,#{pane_active},1}}}'
+  visible=$(tmux display-message -p -t "$TMUX_PANE" "$format" 2>/dev/null)
+fi
+
+# Use Claude's alert duration and the shared Hammerspoon style.
+/usr/local/bin/hs -t 2 -c '
+  local app = hs.application.frontmostApplication()
+  if _cli.args[2] ~= "1" or not app or app:bundleID() ~= "org.alacritty" then
+    return hs.alert.show(_cli.args[1], 4)
+  end
+' -- "$message" "$visible" </dev/null >/dev/null 2>&1 && exit 0
+
+if [[ -n $TMUX_PANE && $visible != 1 ]]; then
+  tmux display-message -l -t "$TMUX_PANE" -d 5000 "$message" 2>/dev/null
+fi
