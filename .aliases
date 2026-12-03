@@ -15,7 +15,9 @@ alias coap="cos && coc && yadm-private push"
 # cow: what Codex is doing. Running jobs, then today's newest sessions; a job whose
 # newest session time stops moving is stuck (for example waiting on stdin).
 cow() {
-	pgrep -fl "codex (exec|review)" || echo "no Codex jobs running"
+	local jobs
+	jobs=$(ps -eo pid,etime,args | awk '$3 ~ /\/bin\/codex$/ && ($4=="exec" || $4=="review") {print "pid " $1 "  running " $2 "  " $4}')
+	print -r -- "${jobs:-no Codex jobs running}"
 	ls -lt ~/.codex/sessions/$(date +%Y/%m/%d) 2>/dev/null | sed -n '2,4p'
 }
 
