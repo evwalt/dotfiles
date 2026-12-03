@@ -2256,11 +2256,7 @@ if #cts > 0 then -- restore timers that were running before a reload
 	ctStart()
 end
 
---- Firefox Quit, Raindrop Save Tabs Warning ---
-local function frontmostAppName()
-	local app = hs.application.frontmostApplication()
-	return app and app:name() or ""
-end
+--- Firefox Shortcuts ---
 local confirmFirefoxQuit = confirmPrompt(
 	"Quit Firefox (s-q)",
 	"Session/tabs saved in Surfingkeys/Raindrop as needed?",
@@ -2272,20 +2268,26 @@ local confirmFirefoxQuit = confirmPrompt(
 	end
 )
 ---@diagnostic disable-next-line: lowercase-global
-cmdQTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
+firefoxShortcutTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
 	local flags = e:getFlags()
-	local isCmdOnly = flags.cmd and not flags.alt and not flags.ctrl and not flags.shift
-	local isQ = (e:getKeyCode() == hs.keycodes.map["q"])
-	if not (isCmdOnly and isQ) then
+	if not flags.cmd or flags.alt or flags.ctrl or flags.shift then
 		return false
 	end
-	if frontmostAppName() ~= "Firefox" then
+	local key = e:getKeyCode()
+	if key ~= hs.keycodes.map.q and key ~= hs.keycodes.map.y then
 		return false
+	end
+	local app = hs.application.frontmostApplication()
+	if not app or app:bundleID() ~= "org.mozilla.firefox" then
+		return false
+	end
+	if key == hs.keycodes.map.y then
+		return app:selectMenuItem({ "History", "Show All History" }) == true
 	end
 	confirmFirefoxQuit()
 	return true
 end)
-cmdQTap:start()
+firefoxShortcutTap:start()
 
 --- Window Management ---
 -- lmr
