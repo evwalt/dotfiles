@@ -33,6 +33,9 @@ while IFS= read -r f; do
   fi
 done <<< "$staged"
 
+# Codex carries a generated copy of the shared commit conventions; keep it current.
+if ! sync_err=$("$HOME/scripts/agents-sync" --check 2>&1); then bad+=("$sync_err"); fi
+
 if ((${#bad[@]})); then
   echo "yadm $name pre-commit: blocked" >&2
   printf '  %s\n' "${bad[@]}" >&2
