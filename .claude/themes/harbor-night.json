@@ -4,7 +4,7 @@
   "overrides": {
     "text": "#c0c6d6",
     "inverseText": "#0c0c16",
-    "inactive": "#8f94b4",
+    "inactive": "#979aa8",
     "inactiveShimmer": "#b0b5d0",
     "subtle": "#2c2d45",
     "promptBorder": "#33344f",
@@ -45,8 +45,8 @@
     "diffAddedWord": "#33472a",
     "diffRemovedWord": "#5a2a3a",
 
-    "userMessageBackground": "#2a2b36",
-    "userMessageBackgroundHover": "#32333f",
+    "userMessageBackground": "#24252f",
+    "userMessageBackgroundHover": "#2c2d38",
     "composerSidebarBackground": "#0c0c16",
     "selectionBg": "#252a48",
     "bashMessageBackgroundColor": "#0c0c16",
