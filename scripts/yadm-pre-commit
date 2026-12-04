@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Git pre-commit hook shared by the public and private yadm repos (symlinked into each repo.git/hooks).
+# Blocks: a file tracked by both repos, private-only paths in the public repo, and .env files anywhere.
+# Ownership map: ~/.claude/CLAUDE.md, Dotfiles section.
+set -euo pipefail
+
+public=$HOME/.local/share/yadm/repo.git
+private=$HOME/.local/share/yadm-private/repo.git
+here=$(cd "${GIT_DIR:?}" && pwd -P)
+if [[ $here == "$(cd "$public" && pwd -P)" ]]; then
+  name=public other=$private
+else
+  name=private other=$public
+fi
+
+# Paths that belong only in the private repo.
+private_only='^(\.claude/|\.codex/|Codex/|opencode-history/|\.gemini/|GEMINI\.md$|\.ssh/|\.local/bin/|\.config/ltex/|\.config/codebook/|\.config/zsh/private\.zsh$|\.config/nvim/lua/config/private/)'
+# Exceptions inside those paths that are public.
+public_ok='^(\.claude/themes/)'
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[[ -n $staged ]] || exit 0
+
+bad=()
+both=$(comm -12 <(printf '%s\n' "$staged" | sort) <(env -u GIT_INDEX_FILE git --git-dir="$other" --work-tree="$HOME" ls-files | sort))
+[[ -z $both ]] || while IFS= read -r f; do bad+=("$f: already tracked in the other yadm repo"); done <<< "$both"
+
+while IFS= read -r f; do
+  if [[ ${f##*/} == .env* ]]; then
+    bad+=("$f: .env files never go in a yadm repo")
+  elif [[ $name == public && $f =~ $private_only && ! $f =~ $public_ok ]]; then
+    bad+=("$f: private-only path, use yadm-private")
+  fi
+done <<< "$staged"
+
+if ((${#bad[@]})); then
+  echo "yadm $name pre-commit: blocked" >&2
+  printf '  %s\n' "${bad[@]}" >&2
+  exit 1
+fi
