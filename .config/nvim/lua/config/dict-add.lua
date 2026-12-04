@@ -121,7 +121,8 @@ local function preview(changes, msg)
 	vim.bo[buf].modifiable = false
 	vim.bo[buf].bufhidden = "wipe"
 
-	local width = 20
+	local footer = " [y] commit+push  [w] write only  [n] cancel "
+	local width = vim.fn.strdisplaywidth(footer)
 	for _, l in ipairs(lines) do
 		width = math.max(width, vim.fn.strdisplaywidth(l))
 	end
@@ -136,7 +137,7 @@ local function preview(changes, msg)
 		style = "minimal",
 		border = "rounded",
 		title = " Add to dictionaries ",
-		footer = " [y] commit+push  [w] write only  [n] cancel ",
+		footer = footer,
 		footer_pos = "center",
 	})
 
