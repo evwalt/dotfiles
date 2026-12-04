@@ -243,7 +243,7 @@ return {
 			capabilities = capabilities,
 			settings = {
 				formatterMode = "typstyle",
-				exportPdf = "onType",
+				exportPdf = "never",
 				semanticTokens = "disable",
 			},
 		})
