@@ -10,4 +10,4 @@ A new file goes public unless it holds personal data, contacts, credentials, or 
 
 Enforcement: `~/scripts/yadm-pre-commit`, a git pre-commit hook in both repos, blocks a file tracked by both repos, a private-only path in the public repo, and any `.env*` file. Its `private_only` pattern mirrors the private list above; change both together.
 
-AI history and session files (`.claude/history.jsonl`, `.claude/projects/`, `.codex/history.jsonl`, `.codex/session_index.jsonl`, `.codex/sessions/`, `opencode-history/`) are committed in one daily batch by `~/scripts/yadm-history-commit` (launchd `com.evan.yadm-history-commit`, 2200). Never stage them with other changes.
+AI history and session files (`.claude/history.jsonl`, `.claude/projects/`, `.codex/history.jsonl`, `.codex/session_index.jsonl`, `.codex/sessions/`, `opencode-history/`) are committed and pushed in one daily batch by `~/scripts/yadm-history-commit` (launchd `com.evan.yadm-history-commit`, 2200). Never stage them with other changes.

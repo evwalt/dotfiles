@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commit changes to already-tracked AI history and session files in the private yadm repo, in one batch.
-# Run daily by launchd (com.evan.yadm-history-commit). Commits only; pushing stays manual.
+# Run daily by launchd (com.evan.yadm-history-commit). Commits, then pushes the private repo (Evan, 2026-12-04).
 set -euo pipefail
 
 y=$HOME/.local/bin/yadm-private
@@ -15,3 +15,4 @@ fi
 # --only keeps anything else already staged out of this commit
 "$y" commit -q --only -m "chore(history): sync AI session history" -- "${paths[@]}"
 echo "$(date '+%F %T') committed $("$y" log -1 --format=%h)"
+"$y" push -q && echo "$(date '+%F %T') pushed"
