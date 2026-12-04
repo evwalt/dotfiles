@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# jbk: back up job-search drafts/ (gitignored) into Dropbox/bk, archive older backups
+set -euo pipefail
+shopt -s nullglob
+
+src=~/dev/job-search/drafts
+bk=~/Library/CloudStorage/Dropbox/bk
+arch=$bk/archive/job-drafts
+mkdir -p "$arch"
+
+# date-HHMM; if that minute is already taken (in bk or archive), append -2, -3, ...
+base=$(date +%F-%H%M)
+stamp=$base
+n=2
+while [[ -e $bk/job-drafts-$stamp.tar.gz || -e $arch/job-drafts-$stamp.tar.gz ]]; do
+  stamp=$base-$n
+  ((n++))
+done
+
+out=$bk/job-drafts-$stamp.tar.gz
+# .daily and .codex are regenerated pipeline logs
+# write to a temp name first so a failed tar never leaves a partial backup
+tar -czf "$out.part" --exclude './.daily' --exclude './.codex' -C "$src" .
+mv "$out.part" "$out"
+echo "wrote:"
+echo "  $out ($(du -h "$out" | cut -f1))"
+
+# archive every other backup
+moved=()
+for f in "$bk"/job-drafts-*.tar.gz; do
+  [[ $f == "$out" ]] && continue
+  mv "$f" "$arch/"
+  moved+=("${f##*/}")
+done
+if ((${#moved[@]})); then
+  echo "archived to $arch:"
+  printf '  %s\n' "${moved[@]}"
+fi
