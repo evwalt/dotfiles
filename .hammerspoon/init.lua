@@ -502,8 +502,8 @@ local picker1Items = {
 		end,
 		front = true,
 	},
-	{ "h", "Handy" },
-	{ "t", "Cursor Beacon", cursorBeacon, front = true },
+	{ "h", "Cursor Beacon", cursorBeacon, front = true },
+	{ "t", "Handy" },
 	{ "n", "Spotify" },
 	{ "b", "Cut (s-x)", keyStroker({ "cmd" }, "x"), front = true },
 	-- Firefox's Open Tabs panel key; userChrome.css (~/.config/firefox) uses it to pin the bars.
