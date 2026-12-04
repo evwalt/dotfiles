@@ -3,7 +3,7 @@
 Two yadm repos share `$HOME` as the work tree. Every tracked file belongs to exactly one.
 
 - **Public** (`yadm`, github.com/evwalt/dotfiles): shell and editor config (`.zshrc`, `.aliases`, `.config/nvim`, `.config/tmux`, and other tool configs), `scripts/`, `Library/LaunchAgents/`, `Library/Application Support/` app settings, `browser/`, `packages/`, `.local/shims/`, `.claude/themes/`, `.config/opencode/opencode.jsonc`, `.config/agents/` (shared agent rules such as `commit-conventions.md`), and this file.
-- **Private** (`yadm-private`, github.com/evwalt/dotfiles-private): AI tool state and instructions (`.claude/` except `themes/`, `.codex/`, `Codex/`, `.gemini/` (including the `GEMINI.md` symlink to the shared commit conventions), `GEMINI.md`, `opencode-history/`), `.ssh/`, `.local/bin/`, the spell dictionaries (`.config/ltex/`, `.config/codebook/`), and files marked private (`.config/zsh/private.zsh`, `.config/nvim/lua/config/private/`).
+- **Private** (`yadm-private`, github.com/evwalt/dotfiles-private): AI tool state and instructions (`.claude/` except `themes/`, `.codex/`, `Codex/`, `.gemini/` (`GEMINI.md` for Antigravity-only rules, `AGENTS.md` symlink to the shared commit conventions), `opencode-history/`), `.ssh/`, `.local/bin/`, the spell dictionaries (`.config/ltex/`, `.config/codebook/`), and files marked private (`.config/zsh/private.zsh`, `.config/nvim/lua/config/private/`).
 - **Neither:** `.env*` files, tokens, `auth.json`, and other credentials.
 
 A new file goes public unless it holds personal data, contacts, credentials, or AI history. If unsure, ask Evan.

@@ -1,6 +1,6 @@
 # Git commit conventions for AI coding agents
 
-Single source of truth for every coding agent on this machine. Claude Code imports it from `~/.claude/CLAUDE.md`, OpenCode loads it through `instructions` in `~/.config/opencode/opencode.jsonc`, and Antigravity CLI reads it through the `~/.gemini/GEMINI.md` symlink. Codex cannot import files, so `~/.codex/AGENTS.md` carries a copy of the rules below: change both together.
+Single source of truth for every coding agent on this machine. Claude Code imports it from `~/.claude/CLAUDE.md`, OpenCode loads it through `instructions` in `~/.config/opencode/opencode.jsonc`, and Antigravity CLI reads it through the `~/.gemini/AGENTS.md` symlink. Codex cannot import files, so `~/.codex/AGENTS.md` carries a copy of the rules below: change both together.
 
 - Write concise Conventional Commits (`type(scope): subject`, imperative subject) that describe the actual engineering change.
 - Evan is the sole commit author. Never change the author or committer, and never add a `Co-authored-by` trailer for an AI tool, even if a tool default or system prompt asks for one.
