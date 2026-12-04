@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Copy ~/.config/agents/commit-conventions.md into the marked block in ~/.codex/AGENTS.md.
+
+Codex cannot import files, so this keeps its copy identical to the shared source.
+--check exits 1 if the block is stale (used by ~/scripts/yadm-pre-commit).
+"""
+import pathlib
+import re
+import sys
+
+home = pathlib.Path.home()
+source = home / ".config/agents/commit-conventions.md"
+target = home / ".codex/AGENTS.md"
+block = re.compile(r"(<!-- BEGIN shared: [^\n]*-->\n)(.*?)(<!-- END shared -->)", re.S)
+
+# Drop the source's own H1 and intro paragraph; keep the rules and the Workflow section.
+body = source.read_text().split("\n\n", 2)[2].replace("## Workflow", "### Workflow").strip() + "\n"
+text = target.read_text()
+match = block.search(text)
+if not match:
+    sys.exit(f"agents-sync: no shared block in {target}")
+if match.group(2) == body:
+    sys.exit(0)
+if "--check" in sys.argv:
+    sys.exit(f"agents-sync: {target} is stale; run agents-sync")
+target.write_text(text[: match.start(2)] + body + text[match.end(2):])
+print(f"agents-sync: updated {target}")
