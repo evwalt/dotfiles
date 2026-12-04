@@ -11,10 +11,11 @@ if [[ -n $TMUX_PANE ]]; then
 fi
 
 # Use Claude's alert duration and the shared Hammerspoon style.
+# _cli.args[1] is the literal "--", so the message and visibility are [2] and [3].
 /usr/local/bin/hs -t 2 -c '
   local app = hs.application.frontmostApplication()
-  if _cli.args[2] ~= "1" or not app or app:bundleID() ~= "org.alacritty" then
-    return hs.alert.show(_cli.args[1], 4)
+  if _cli.args[3] ~= "1" or not app or app:bundleID() ~= "org.alacritty" then
+    return hs.alert.show(_cli.args[2], 4)
   end
 ' -- "$message" "$visible" </dev/null >/dev/null 2>&1 && exit 0
 
