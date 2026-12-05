@@ -1,3 +1,5 @@
+bob-nvim v4.3.0:
+    bob
 cargo-audit v0.17.6:
     cargo-audit
 cargo-binstall v1.17.5:
