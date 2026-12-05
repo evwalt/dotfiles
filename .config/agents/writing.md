@@ -1,0 +1,13 @@
+# Writing mechanics for AI agents
+
+Shared by every agent on this machine, loaded the same way as `commit-conventions.md` (Claude Code imports it from `~/.claude/CLAUDE.md`, OpenCode through `instructions`, Codex through the `agents-sync` block in `~/.codex/AGENTS.md`, Antigravity through `~/.gemini/GEMINI.md`). Edit only this file, then run `agents-sync`.
+
+In everything written for Evan or on his behalf, from chat replies to documents and text messages, follow how he writes (Evan, 2026-12-05):
+
+- "so that" for purpose, with no comma before it ("tested it so that the team could review it"), never ", so". A ", so" that means "therefore" is fine.
+- A comma after an introductory phrase ("Since then, I've...", "At GhostBed, I...").
+- The Oxford comma in lists of three or more.
+- No em dashes.
+- "instead of", not "rather than".
+
+Full APA rules (job-search `profile/bullet-craft.md`) apply only to the documents that file names.
