@@ -234,6 +234,7 @@ wl() {
   rl   || { echo 'rl failed'; failed=1; }
   bobl || { echo 'bobl failed'; failed=1; }
   skl  || { echo 'skl failed'; failed=1; }
+  go version > ~/packages/go-version.txt || { echo 'go version failed'; failed=1; }
   return $failed
 }
 # yadm-public track all
@@ -246,6 +247,7 @@ wuta() {
     "$HOME/packages/cargo-packages.txt"
     "$HOME/packages/bob-versions.txt"
     "$HOME/packages/agent-skills.txt"
+    "$HOME/packages/go-version.txt"
   )
   yadm-public add -- "${files[@]}" || return 1
   if yadm-public diff --cached --quiet -- "${files[@]}"; then
@@ -254,12 +256,24 @@ wuta() {
   fi
   yadm-public commit --only -m 'chore(env): update deps' -- "${files[@]}" && yadm-public push
 }
-# weekly update, log, yadm track all, and claude history sync
+# history check: warn if the daily AI history job (launchd, 2200) failed or hasn't run in 2 days
+hck() {
+  local log=~/.local/state/yadm-history-commit.log last day
+  last=$(tail -n 1 "$log" 2>/dev/null)
+  day=${last%% *}
+  if [[ $last != *' pushed' && $last != *'nothing to commit' ]]; then
+    echo "hck: daily history job's last line isn't a success: ${last:-no log}"; return 1
+  fi
+  if [[ $day < $(date -v-2d +%F) ]]; then
+    echo "hck: daily history job last ran $day"; return 1
+  fi
+}
+# weekly update, log, yadm track all, and history job check (the daily job commits AI history)
 wua() {
   local failed=0
   wup  || failed=1
   wl   || failed=1
   wuta || failed=1
-  chap || failed=1
+  hck  || failed=1
   return $failed
 }

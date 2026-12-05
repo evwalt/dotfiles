@@ -7,6 +7,8 @@ y=$HOME/.local/bin/yadm-private
 paths=(.claude/history.jsonl .claude/projects .codex/history.jsonl .codex/session_index.jsonl .codex/sessions opencode-history)
 
 cd "$HOME"
+# compress transcripts near GitHub's 100 MB limit and untrack the raw files before staging
+"$HOME/scripts/claude-pack-big"
 "$y" add -u -- "${paths[@]}"
 if "$y" diff --cached --quiet -- "${paths[@]}"; then
   echo "$(date '+%F %T') nothing to commit"
