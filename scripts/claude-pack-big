@@ -5,7 +5,7 @@
 set -eu
 repo="$HOME/.local/share/yadm-private/repo.git"
 exclude="$repo/info/exclude"
-yp() { yadm --yadm-dir "$HOME/.config/yadm-private" --yadm-data "$HOME/.local/share/yadm-private" "$@"; }
+yp() { "$HOME/.local/bin/yadm-private" "$@"; }
 
 find "$HOME/.claude/projects" -name '*.jsonl' -size +90M | while IFS= read -r f; do
   if [ ! -e "$f.xz" ] || [ "$f" -nt "$f.xz" ]; then
