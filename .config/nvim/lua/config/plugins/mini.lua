@@ -10,9 +10,19 @@ return {
 		cursorword.setup({})
 
 		animate.setup({
-			scroll = {
-				timing = animate.gen_timing.linear({ duration = 50, unit = "total" }),
+			cursor = {
+				timing = animate.gen_timing.cubic({ easing = "out", duration = 120, unit = "total" }),
 			},
+			scroll = {
+				timing = animate.gen_timing.cubic({ easing = "out", duration = 50, unit = "total" }),
+				-- Mouse wheel scrolls 3 lines (mousescroll ver:3); only animate bigger jumps like <C-d>
+				subscroll = animate.gen_subscroll.equal({
+					predicate = function(total_scroll) return total_scroll > 3 end,
+				}),
+			},
+			resize = { enable = false },
+			open = { enable = false },
+			close = { enable = false },
 		})
 		require("mini.pairs").setup({})
 
