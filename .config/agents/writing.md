@@ -9,5 +9,6 @@ In everything written for Evan or on his behalf, from chat replies to documents 
 - The Oxford comma in lists of three or more.
 - No em dashes.
 - "instead of", not "rather than".
+- "and then", never a bare "then", both to start a sentence ("And then I added a check") and as a conjunction ("reviewed it, and then merged it"). "Since then" and "if ..., then" are fine.
 
 Full APA rules (job-search `profile/bullet-craft.md`) apply only to the documents that file names.
