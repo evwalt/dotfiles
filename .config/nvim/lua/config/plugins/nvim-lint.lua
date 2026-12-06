@@ -1,4 +1,3 @@
-local HOME = os.getenv("HOME")
 return {
 	"mfussenegger/nvim-lint",
 	-- enabled = false,
@@ -19,7 +18,14 @@ return {
 
 		local markdownlint_cli2 = lint.linters["markdownlint-cli2"]
 		markdownlint_cli2.cmd = "markdownlint-cli2"
-		markdownlint_cli2.args = { "--config", HOME .. "/.config/markdownlint/config.markdownlint.yaml", "--" }
+		-- loose or strict config per buffer (config.md-loose)
+		markdownlint_cli2.args = {
+			"--config",
+			function()
+				return require("config.md-loose").config(0)
+			end,
+			"--",
+		}
 
 		local lint_augroup = vim.api.nvim_create_augroup("lint", { clear = true })
 		vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost" }, {
