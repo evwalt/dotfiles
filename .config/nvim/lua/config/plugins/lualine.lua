@@ -71,10 +71,14 @@ return {
 			end
 			return ""
 		end
-		-- Tree-sitter math highlighting (<space><space>tm) in markdown buffers
+		-- Tree-sitter math highlighting (<space><space>tm) and markdownlint
+		-- loose/strict (<space><space>tl) in markdown buffers
 		local function md()
 			if vim.bo.filetype == "markdown" then
-				return "md:" .. (require("config.md-math").enabled() and "math" or "nomath")
+				return "md:"
+					.. (require("config.md-math").enabled() and "math" or "nomath")
+					.. " fmt:"
+					.. (require("config.md-loose").enabled() and "loose" or "strict")
 			end
 			return ""
 		end

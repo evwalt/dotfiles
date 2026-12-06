@@ -1,0 +1,6 @@
+# Loose mode for notes (nvim md-loose.lua): the main config minus rules that
+# fight terse jotting.
+extends: config.markdownlint.yaml
+MD022: false # headings without blank lines around them
+MD032: false # lists without blank lines around them
+MD036: false # bold text used as section labels instead of headings

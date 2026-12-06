@@ -36,7 +36,10 @@ return {
 				["markdownlint-cli2"] = {
 					command = "markdownlint-cli2",
 					-- prepend_args = { "--fix", "--config", HOME .. "/.config/markdownlint/config.markdownlint.yaml", "$FILENAME" },
-					prepend_args = { "--debug", "--fix", "--config", HOME .. "/.config/markdownlint/config.markdownlint.yaml", "%" },
+					-- loose or strict config per buffer (config.md-loose)
+					prepend_args = function(_, ctx)
+						return { "--debug", "--fix", "--config", require("config.md-loose").config(ctx.buf), "%" }
+					end,
 				},
 				prettier = {
 					command = "prettier",
