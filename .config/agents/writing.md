@@ -10,5 +10,6 @@ In everything written for Evan or on his behalf, from chat replies to documents 
 - No em dashes.
 - "instead of", not "rather than".
 - "and then", never a bare "then", both to start a sentence ("And then I added a check") and as a conjunction ("reviewed it, and then merged it"). "Since then" and "if ..., then" are fine.
+- Headings and titles in READMEs and docs use APA title case: capitalize the first word, major words, and any word of four or more letters ("Import Into a Power Apps Developer Environment"); lowercase short minor words (a, and, of, the, to, in, for, on). Leave product names as their owners spell them (Evan, 2026-11-25).
 
 Full APA rules (job-search `profile/bullet-craft.md`) apply only to the documents that file names.
