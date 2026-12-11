@@ -4,7 +4,8 @@ Shared by every agent on this machine, loaded the same way as `commit-convention
 
 In everything written for Evan or on his behalf, from chat replies to documents and text messages, follow how he writes (Evan, 2026-12-05):
 
-- "so that" for purpose, with no comma before it ("tested it so that the team could review it"), never ", so". A ", so" that means "therefore" is fine.
+- "so that" for purpose, with no comma before it ("tested it so that the team could review it"), never ", so", including a ", so" that means "therefore": split the sentence or rephrase instead (Evan, 2026-12-11).
+- Strongly prefer powerful, high-signal verbs ("shipped", "traced", "restored") over weak ones ("went", "got", "came", "had", "was"). Use a weak verb only when it reads better (Evan, 2026-12-11).
 - A comma after an introductory phrase ("Since then, I've...", "At GhostBed, I...").
 - The Oxford comma in lists of three or more.
 - No em dashes.
