@@ -88,23 +88,71 @@ return {
 			local width = #tostring(vim.fn.line("$"))
 			return string.format("%" .. width .. "d:%d", vim.fn.line("."), vim.fn.virtcol("."))
 		end
-		-- 0 = full path, 1 = shortened dirs, 2 = name only
-		local function filename(level)
+		-- Shorten a path only as much as `budget` needs, dir by dir from the left:
+		-- trim one with "…" if that is enough, else cut it to its initial.
+		local function fit_path(name, budget)
+			local dw = vim.fn.strdisplaywidth
+			local parts = vim.split(name, "/", { plain = true })
+			local function joined()
+				return table.concat(parts, "/")
+			end
+			local function initial(dir)
+				return vim.fn.pathshorten(dir .. "/x"):sub(1, -3)
+			end
+			-- longest "prefix…" (2+ chars kept) within `cells`, or nil
+			local function trim(dir, cells)
+				for k = vim.fn.strchars(dir) - 1, 2, -1 do
+					local t = vim.fn.strcharpart(dir, 0, k) .. "…"
+					if dw(t) <= cells then
+						return t
+					end
+				end
+			end
+			local last = #parts - 1 -- deepest directory
+			for i = 1, last do
+				local over = dw(joined()) - budget
+				if over <= 0 then
+					break
+				end
+				local t = trim(parts[i], dw(parts[i]) - over)
+				if t then
+					parts[i] = t
+					break
+				end
+				local cut = initial(parts[i])
+				if dw(parts[i]) - dw(cut) > over then
+					-- cutting here would leave a gap: trim a later dir instead if one can take it
+					for j = i + 1, last do
+						t = trim(parts[j], dw(parts[j]) - over)
+						if t then
+							parts[j] = t
+							return joined()
+						end
+					end
+				end
+				parts[i] = cut
+			end
+			return joined()
+		end
+
+		-- 0 = full path, 1 = shortened to fit `budget`, 2 = name only
+		local function filename(level, budget)
+			local suffix = ""
+			if vim.bo.modified then
+				suffix = suffix .. " [+]"
+			end
+			if not vim.bo.modifiable or vim.bo.readonly then
+				suffix = suffix .. " [-]"
+			end
 			local name = vim.fn.expand("%:p:~")
 			if name == "" then
 				name = "[No Name]"
 			elseif level == 1 then
-				name = vim.fn.pathshorten(name)
+				name = fit_path(name, (budget or 0) - vim.fn.strdisplaywidth(suffix))
 			elseif level == 2 then
 				name = vim.fn.expand("%:t")
 			end
-			if vim.bo.modified then
-				name = name .. " [+]"
-			end
-			if not vim.bo.modifiable or vim.bo.readonly then
-				name = name .. " [-]"
-			end
-			return name
+			return name .. suffix
 		end
 
 		local function layout()
@@ -118,13 +166,17 @@ return {
 			local fixed = left_w + w(recording()) + w(bufpos()) + w("Top") + w(location()) + (ft ~= "" and 2 or 0)
 			local opt = { ltex = w(ltex()), md = w(md()), enc = w(enc) }
 			local s = { enc = true, ftname = true, path = 0, md = true, ltex = true }
-			local function total()
+			local avail = vim.fn.winwidth(0)
+			local function others()
 				return fixed
-					+ w(filename(s.path))
 					+ (s.enc and opt.enc or 0)
-					+ (s.ftname and ftname or 0)
+					+ (s.ftname and ftname or (ft ~= "" and 1 or 0)) -- icon-only renders "icon "
 					+ (s.md and opt.md or 0)
 					+ (s.ltex and opt.ltex or 0)
+			end
+			local function total()
+				s.budget = avail - others() - 1 -- 1 = filename padding
+				return others() + w(filename(s.path, s.budget))
 			end
 			local drops = {
 				function() s.enc = false end,
@@ -134,13 +186,13 @@ return {
 				function() s.md = false end,
 				function() s.ltex = false end,
 			}
-			local avail = vim.fn.winwidth(0)
 			for _, drop in ipairs(drops) do
 				if total() <= avail then
 					break
 				end
 				drop()
 			end
+			total() -- refresh s.budget for the final set of components
 			show = s
 		end
 
@@ -189,7 +241,7 @@ return {
 					{
 						function()
 							layout()
-							return (filename(show.path):gsub("%%", "%%%%"))
+							return (filename(show.path, show.budget):gsub("%%", "%%%%"))
 						end,
 						padding = pad,
 					},
