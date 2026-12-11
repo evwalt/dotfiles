@@ -14,3 +14,11 @@ In everything written for Evan or on his behalf, from chat replies to documents 
 - Headings and titles in READMEs and docs use APA title case: capitalize the first word, major words, and any word of four or more letters ("Import Into a Power Apps Developer Environment"); lowercase short minor words (a, and, of, the, to, in, for, on). Leave product names as their owners spell them (Evan, 2026-11-25).
 
 Full APA rules (job-search `profile/bullet-craft.md`) apply only to the documents that file names.
+
+## Entries in jots-claude.md (jc)
+
+A new entry is `---`, a heading `topic (YYYY-MM-DD NNNN)`, and then the content. If the file's last non-blank line is already `---`, don't add another; append a blank line, and then the heading and content (Evan, 2026-12-11).
+
+## Times
+
+When I will read it (chat replies, jots, my notes), write clock times in 24-hour NNNN form by default, for example 1730 for 5:30 PM and 0830 for 8:30 AM. Don't rewrite existing entries. Use a different format only where a system needs one (cron, ISO timestamps, code), and use normal 12-hour times in text meant for other people (posts, emails).

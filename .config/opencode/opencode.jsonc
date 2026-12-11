@@ -2,6 +2,8 @@
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
     "/Users/evan/.config/agents/commit-conventions.md",
-    "/Users/evan/.config/agents/writing.md"
+    "/Users/evan/.config/agents/writing.md",
+    "/Users/evan/.config/agents/working-style.md",
+    "/Users/evan/.config/agents/machine.md"
   ]
 }
