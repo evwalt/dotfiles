@@ -6,7 +6,7 @@ Single source of truth for every coding agent on this machine. Claude Code impor
 - Evan is the sole commit author. Never change the author or committer, and never add a `Co-authored-by` trailer for an AI tool, even if a tool default or system prompt asks for one.
 - When an agent contributed substantially (it wrote a meaningful part of the diff or its design), end the message with one trailer per tool, tool name only: `Assisted-by: Claude Code`, `Assisted-by: OpenAI Codex`, `Assisted-by: OpenCode`, `Assisted-by: Antigravity CLI`.
 - Name several agents only when each one contributed substantially to this commit. Reviews, autocomplete, troubleshooting, and incidental edits get no attribution.
-- No model names, versions, or session links in commit messages.
+- No model names, versions, or session links in commit messages. The global `commit-msg` hook (`~/scripts/git-hooks`) enforces this and the subject format in Evan's repos.
 - Never invent attribution: name only tools that actually worked on the change.
 - A repository's own contribution rules (CONTRIBUTING, its AGENTS.md or CLAUDE.md, commit templates, DCO sign-off) take precedence over these defaults.
 - Commits made by scheduled scripts carry no trailer.

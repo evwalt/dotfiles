@@ -1,5 +1,12 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "bash": {
+      "brew install*": "deny",
+      "brew upgrade*": "deny",
+      "brew reinstall*": "deny"
+    }
+  },
   "instructions": [
     "/Users/evan/.config/agents/commit-conventions.md",
     "/Users/evan/.config/agents/writing.md",

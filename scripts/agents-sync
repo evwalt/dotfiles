@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Copy each shared ~/.config/agents/*.md file into its marked block in ~/.codex/AGENTS.md.
+"""Copy each shared ~/.config/agents/*.md file into the marked blocks of agents
+that cannot import files: Codex and Antigravity.
 
-Codex cannot import files, so this keeps its copy identical to the shared source.
+This keeps each copy identical to the shared source.
 --check exits 1 if the block is stale (used by ~/scripts/yadm-pre-commit).
 """
 import pathlib
@@ -9,7 +10,11 @@ import re
 import sys
 
 home = pathlib.Path.home()
-target = home / ".codex/AGENTS.md"
+# Each target and the shared files it must carry, so a deleted block is caught.
+targets = {
+    home / ".codex/AGENTS.md": ("working-style", "writing", "commit-conventions", "machine"),
+    home / ".gemini/GEMINI.md": ("working-style", "writing", "machine"),
+}
 # Each block names its source: <!-- BEGIN shared: ~/.config/agents/<file>.md (...) --> ... <!-- END shared -->
 block = re.compile(r"(<!-- BEGIN shared: (~/\S+)[^\n]*-->\n)(.*?)(<!-- END shared -->)", re.S)
 
@@ -20,13 +25,19 @@ def body_of(path):
     return re.sub(r"^## ", "### ", rules, flags=re.M).strip() + "\n"
 
 
-text = target.read_text()
-if not block.search(text):
-    sys.exit(f"agents-sync: no shared block in {target}")
-new = block.sub(lambda m: m.group(1) + body_of(m.group(2)) + m.group(4), text)
-if new == text:
-    sys.exit(0)
-if "--check" in sys.argv:
-    sys.exit(f"agents-sync: {target} is stale; run agents-sync")
-target.write_text(new)
-print(f"agents-sync: updated {target}")
+stale = []
+for target, required in targets.items():
+    text = target.read_text()
+    present = {pathlib.Path(m.group(2)).stem for m in block.finditer(text)}
+    if missing := set(required) - present:
+        sys.exit(f"agents-sync: {target} lacks blocks: {', '.join(sorted(missing))}")
+    new = block.sub(lambda m: m.group(1) + body_of(m.group(2)) + m.group(4), text)
+    if new == text:
+        continue
+    if "--check" in sys.argv:
+        stale.append(str(target))
+        continue
+    target.write_text(new)
+    print(f"agents-sync: updated {target}")
+if stale:
+    sys.exit(f"agents-sync: stale: {', '.join(stale)}; run agents-sync")

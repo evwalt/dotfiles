@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Enforce ~/.config/agents/commit-conventions.md on Evan's repos.
+
+Removes AI session links and AI co-author trailers, and rejects a subject that is
+not a Conventional Commit. Repos with someone else's remote keep their own rules.
+"""
+import pathlib
+import re
+import subprocess
+import sys
+
+# Whole-line trailers only: a sentence that mentions a link or a person stays.
+BANNED = re.compile(
+    r"^(claude-session:.*"
+    r"|co-authored-by:\s*(claude|openai codex|codex|github copilot|copilot|opencode|antigravity|gemini)\b[^<]*<.*"
+    r"|co-authored-by:.*<noreply@(anthropic|openai)\.com>"
+    r"|(🤖 )?generated with \[claude code\]\S*"
+    r"|https://claude\.ai/code/session_\S+)\s*$",
+    re.I,
+)
+SUBJECT = re.compile(
+    r"^((feat|fix|docs|chore|refactor|test|style|perf|build|ci|revert)(\([^)]*\))?!?: \S|Merge |Revert |(fixup|squash|amend)! )"
+)
+
+remotes = subprocess.run(
+    ["git", "config", "--get-regexp", r"^remote\..*\.url$"], capture_output=True, text=True
+).stdout.split("\n")
+urls = [line.split(" ", 1)[1] for line in remotes if " " in line]
+if urls and not any("evwalt" in url for url in urls):
+    sys.exit(0)
+
+path = pathlib.Path(sys.argv[1])
+lines = path.read_text().split("\n")
+# Comments and the verbose-mode diff below the scissors line are not the message.
+end = next((i for i, l in enumerate(lines) if l.startswith("# ---") and ">8" in l), len(lines))
+kept = [l for l in lines[:end] if not BANNED.match(l)]
+message = [l for l in kept if not l.startswith("#")]
+subject = next((l for l in message if l.strip()), "")
+if subject and not SUBJECT.match(subject):
+    sys.exit(f"commit-msg: subject is not a Conventional Commit: {subject!r}\n"
+             "Use type(scope): subject. See ~/.config/agents/commit-conventions.md.")
+text = "\n".join(kept).rstrip("\n") + "\n"
+path.write_text("\n".join([text.rstrip("\n"), *lines[end:]]).rstrip("\n") + "\n")

@@ -16,6 +16,7 @@
 [core]
     pager = delta
     editor = ~/.local/share/bob/nvim-bin/nvim
+	hooksPath = ~/scripts/git-hooks
 
 [interactive]
     diffFilter = delta --color-only

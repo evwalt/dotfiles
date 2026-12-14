@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Global git hooks (core.hooksPath). Every hook name links here: run the shared
+# check, then the repo's own hook, which core.hooksPath would otherwise disable.
+set -euo pipefail
+name=${0##*/}
+[[ $name != commit-msg ]] || "$(dirname "$0")/check-commit-msg" "$1"
+local_hook=$(git rev-parse --git-common-dir)/hooks/$name
+if [[ -x $local_hook ]]; then exec "$local_hook" "$@"; fi
