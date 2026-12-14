@@ -17,14 +17,16 @@ PROFILE_PATH="$(
 
 DB="$FIREFOX_DIR/$PROFILE_PATH/places.sqlite"
 # OUT_DIR="$PWD"
-OUT_DIR="$HOME/Library/CloudStorage/Dropbox/bk"
+OUT_DIR="${FHD_OUT_DIR:-$HOME/Library/CloudStorage/Dropbox/bk}"
+ARCHIVE_DIR="$OUT_DIR/archive/firefox-history"
+KEEP=10
 
 TIMESTAMP="$(date +%Y-%m-%d_%H-%M-%S)"
 OUT="$OUT_DIR/firefox-history-$TIMESTAMP.txt"
 
-: > "$OUT"
-
-echo "### firefox-history-export" >> "$OUT"
+# Write under a .part name so a failed export is never archived or counted.
+PART="$OUT.part"
+echo "### firefox-history-export" > "$PART"
 
 TMP="/tmp/places_copy_$$.sqlite"
 sqlite3 -cmd ".timeout 10000" "$DB" ".backup '$TMP'"
@@ -34,8 +36,28 @@ select datetime(h.visit_date/1000000,'unixepoch'), p.url
 from moz_historyvisits h
 join moz_places p on p.id=h.place_id
 order by h.visit_date;
-" >> "$OUT"
+" >> "$PART"
 
 rm -f "$TMP"
+mv "$PART" "$OUT"
 
 echo "History written to $OUT"
+
+# Keep the last dump of each past month in the archive for good.
+# Timestamped names sort oldest to newest.
+mkdir -p "$ARCHIVE_DIR"
+typeset -A last_of_month
+for f in "$OUT_DIR"/firefox-history-*.txt(N); do
+  month="${${f:t}#firefox-history-}"
+  last_of_month[${month[1,7]}]="$f"
+done
+for month f in "${(@kv)last_of_month}"; do
+  [[ "$month" == "${TIMESTAMP[1,7]}" ]] && continue
+  archived=("$ARCHIVE_DIR"/firefox-history-$month-*.txt(N))
+  (( $#archived )) || mv "$f" "$ARCHIVE_DIR/"
+done
+
+# Prune everything but the newest $KEEP outside the archive.
+dumps=("$OUT_DIR"/firefox-history-*.txt(N))
+(( $#dumps > KEEP )) && rm -f -- "${(@)dumps[1,-KEEP-1]}"
+true

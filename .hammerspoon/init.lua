@@ -302,6 +302,25 @@ borderAppWatcher = hs.application.watcher.new(scheduleBorder):start()
 borderHeartbeat = hs.timer.doEvery(1, refreshBorder)
 refreshBorder()
 
+--- Dump Firefox history after Firefox quits (same script as the fhd alias) ---
+---@diagnostic disable-next-line: lowercase-global
+historyDumpWatcher = hs.application.watcher
+	.new(function(name, event, app)
+		-- A quit app only guarantees its PID, so fall back to the name.
+		local isFirefox = name == "Firefox" or (app and app:bundleID() == "org.mozilla.firefox")
+		if event ~= hs.application.watcher.terminated or not isFirefox then
+			return
+		end
+		---@diagnostic disable-next-line: lowercase-global
+		historyDumpTask = hs.task.new(os.getenv("HOME") .. "/scripts/firefox-history-dump.zsh", function(code, _, err)
+			if code ~= 0 then
+				hs.alert.show("Firefox history dump failed: " .. err, 10)
+			end
+		end)
+		historyDumpTask:start()
+	end)
+	:start()
+
 --- Screenshot focused window to clipboard (no path) or to a file ---
 local function screenshotWindow(path)
 	local win = hs.window.focusedWindow()
