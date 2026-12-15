@@ -630,7 +630,7 @@ fn create(win: &str) -> Res<()> {
     if let Some(z) = &tz {
         tmux(&["resize-pane", "-Z", "-t", z])?;
     }
-    let pid = tmux(&["split-window", "-d", "-f", "-h", "-l", "30%", "-t", win, "-P", "-F", "#{pane_id}"])?;
+    let pid = tmux(&["split-window", "-d", "-f", "-h", "-l", "30%", "-c", "#{@job_dir}", "-t", win, "-P", "-F", "#{pane_id}"])?;
     tmux(&["set-option", "-p", "-t", &pid, "@sidecar", "1", ";",
            "set-option", "-g", "@sidecar_win", win])?;
     if let Some(z) = tz {
