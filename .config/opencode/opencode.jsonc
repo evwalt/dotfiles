@@ -4,7 +4,11 @@
     "bash": {
       "brew install*": "deny",
       "brew upgrade*": "deny",
-      "brew reinstall*": "deny"
+      "brew reinstall*": "deny",
+      "git push*": "ask",
+      "yadm push*": "ask",
+      "yadm-private push*": "ask",
+      "git commit*--no-verify*": "deny"
     }
   },
   "instructions": [
