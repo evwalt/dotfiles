@@ -5,4 +5,11 @@ set -euo pipefail
 name=${0##*/}
 [[ $name != commit-msg ]] || "$(dirname "$0")/check-commit-msg" "$1"
 local_hook=$(git rev-parse --git-common-dir)/hooks/$name
+if [[ $name == pre-push ]]; then
+  # Read the ref list once: both this check and the repo's hook need it.
+  refs=$(cat)
+  printf '%s\n' "$refs" | sed '/^$/d' | "$(dirname "$0")/check-commit-msg" --pre-push
+  if [[ -x $local_hook ]]; then exec "$local_hook" "$@" < <(printf '%s\n' "$refs"); fi
+  exit 0
+fi
 if [[ -x $local_hook ]]; then exec "$local_hook" "$@"; fi
