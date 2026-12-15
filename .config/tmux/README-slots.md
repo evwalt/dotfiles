@@ -4,7 +4,7 @@ One window: a left column (dev, notes) and a right column (Claude, the "sidecar"
 Each column normally shows one pane; the rest wait in the `_slots` session.
 Right-column panes get `@sidecar`, so they keep the periwinkle border and the `s` marker.
 
-Start: `txs` (alias for `tmuxinator start slots`): ~ on the left, sidecar slot `o` on the
+Start: `txss` (starts `tmuxinator start slots` with `TMUX_LAYOUT=slots`): ~ on the left, sidecar slot `o` on the
 right at 30% width (as in v1). Start Claude yourself.
 
 ## Slots
@@ -39,8 +39,13 @@ If a side is empty (its last pane was closed), the slot comes back as a full-hei
 (sidecar 30%).
 
 ## Unchanged
-tmux defaults (incl. `"` and `%` splits), h/j/k/l navigation, H/J/K/L resize,
+tmux defaults, h/j/k/l navigation, H/J/K/L resize,
 a (last-window), B (status bar). find-window moved from f to g; the clock (t) is gone.
+
+## Split directory
+`"` and `%` splits open in `@job_dir` (`~/dev/job-search`, set in `tmux.conf`) in both v1 and v2,
+and so does the v1 sidecar pane (`scripts/sidecar.rs`). Window roots (tmuxinator) and new
+windows are unchanged: in `txs`, window 7 opens in ~ and window 8 in the notes folder.
 
 ## Files
 - `~/.config/tmux/slots.conf`: v2 bindings
@@ -49,6 +54,6 @@ a (last-window), B (status bar). find-window moved from f to g; the clock (t) is
 - `~/.config/tmux/sidecar.conf`: v1 hooks and bindings, moved out of tmux.conf unchanged
 
 ## Switching back to v1
-`txss` starts v1, `txs` starts v2. The layout is fixed per tmux server (`tmux.conf`
+`txs` starts v1, `txss` starts v2. The layout is fixed per tmux server (`tmux.conf`
 reads `TMUX_LAYOUT` at start), so run `tmux kill-server` before switching. Once v2 sticks, drop `txss`,
 `session.yml`, `sidecar.conf`, and `sidecar-init.sh`.
