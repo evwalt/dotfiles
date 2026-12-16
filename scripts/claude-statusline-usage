@@ -19,6 +19,9 @@ except Exception:
 limits = data.get("rate_limits") or {}
 model = (data.get("model") or {}).get("display_name", "")
 parts = [model] if model else []
+effort = (data.get("effort") or {}).get("level")
+if effort:
+    parts.append(f"effort {effort}")
 if limits:
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     tmp = CACHE.with_suffix(".tmp")
@@ -29,6 +32,3 @@ if limits:
         if used is not None:
             parts.append(f"{label} {used:.0f}%")
 print(" · ".join(parts))
-effort = (data.get("effort") or {}).get("level")
-if effort:
-    print(f"effort {effort}")
