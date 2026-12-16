@@ -2,7 +2,7 @@
 
 Single source of truth for every coding agent on this machine. Claude Code imports it from `~/.claude/CLAUDE.md`, OpenCode loads it through `instructions` in `~/.config/opencode/opencode.jsonc`, and Antigravity CLI reads it through the `~/.gemini/AGENTS.md` symlink. Codex cannot import files, so `~/scripts/agents-sync` copies this file into a marked block in `~/.codex/AGENTS.md`; the yadm pre-commit hook blocks commits while the copy is stale. Edit only this file, then run `agents-sync`.
 
-- Write concise Conventional Commits (`type(scope): subject`, imperative subject such as `fix(firefox): restore the agent border`) that describe the actual engineering change, in every repo including the yadm dotfiles.
+- Write concise Conventional Commits (`type(scope): subject`, imperative subject such as `fix(firefox): restore the agent border`) that describe the actual engineering change, in every repo including the yadm dotfiles. Add a scope naming the area the change sits in (a tool, module, config, or app); leave it out only when the repo has no meaningful areas or the change spans all of them (Evan, 2026-12-16).
 - Evan is the sole commit author. Never change the author or committer, and never add a `Co-authored-by` trailer for an AI tool, even if a tool default or system prompt asks for one.
 - When an agent contributed substantially (it wrote a meaningful part of the diff or its design), end the message with one trailer per tool, tool name only: `Assisted-by: Claude Code`, `Assisted-by: OpenAI Codex`, `Assisted-by: OpenCode`, `Assisted-by: Antigravity CLI`.
 - Name several agents only when each one contributed substantially to this commit. Reviews, autocomplete, troubleshooting, and incidental edits get no attribution.
