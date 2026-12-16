@@ -31,4 +31,4 @@ if limits:
         used = (limits.get(key) or {}).get("used_percentage")
         if used is not None:
             parts.append(f"{label}: {used:.0f}%")
-print("   ".join(parts))
+print(" · ".join(parts))
