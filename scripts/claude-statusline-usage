@@ -29,3 +29,6 @@ if limits:
         if used is not None:
             parts.append(f"{label} {used:.0f}%")
 print(" · ".join(parts))
+effort = (data.get("effort") or {}).get("level")
+if effort:
+    print(f"effort {effort}")
