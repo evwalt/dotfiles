@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Print 5-hour and weekly usage for Claude Code and Codex, for any agent to read.
+
+Claude: ~/.cache/agent-usage/claude.json, saved by the Claude Code status line
+(~/scripts/claude-statusline-usage). If it is missing, falls back to output-token
+totals from Claude's session logs (a trend, not a limit percentage).
+Codex: the newest rate_limits snapshot in ~/.codex/sessions.
+"""
+import json
+import time
+from datetime import datetime
+from pathlib import Path
+
+HOME = Path.home()
+NOW = time.time()
+
+
+def ago(seconds):
+    minutes = int(seconds // 60)
+    return f"{minutes} min ago" if minutes < 120 else f"{minutes // 60} h ago"
+
+
+def when(epoch):
+    if not epoch:
+        return "?"
+    if isinstance(epoch, str):
+        try:
+            epoch = datetime.fromisoformat(epoch.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return epoch
+    return datetime.fromtimestamp(epoch).strftime("%a %m/%d %H%M")
+
+
+def claude():
+    cache = HOME / ".cache" / "agent-usage" / "claude.json"
+    if cache.is_file():
+        data = json.loads(cache.read_text())
+        limits = data.get("rate_limits", {})
+        out = []
+        for key, label in (("five_hour", "5-hour"), ("seven_day", "week")):
+            item = limits.get(key) or {}
+            if item.get("used_percentage") is not None:
+                out.append(f"{label} {item['used_percentage']:.0f}% (resets {when(item.get('resets_at'))})")
+        return f"Claude: {', '.join(out) or 'no limits in snapshot'}; saved {ago(NOW - data.get('saved_at', NOW))}"
+    totals = {"5-hour": 0, "week": 0}
+    for path in (HOME / ".claude" / "projects").glob("*/*.jsonl"):
+        if NOW - path.stat().st_mtime > 7 * 86400:
+            continue
+        with path.open(errors="ignore") as handle:
+            for line in handle:
+                if '"output_tokens"' not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                    stamp = datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
+                    tokens = entry["message"]["usage"]["output_tokens"]
+                except (KeyError, ValueError, TypeError):
+                    continue
+                if NOW - stamp <= 7 * 86400:
+                    totals["week"] += tokens
+                if NOW - stamp <= 5 * 3600:
+                    totals["5-hour"] += tokens
+    return f"Claude: no status line snapshot; output tokens 5-hour {totals['5-hour']:,}, week {totals['week']:,} (trend only; /usage shows limits)"
+
+
+def codex():
+    files = sorted((HOME / ".codex" / "sessions").glob("*/*/*/*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in files[:20]:
+        last = None
+        with path.open(errors="ignore") as handle:
+            for line in handle:
+                if "rate_limits" not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                payload = entry.get("payload", {})
+                limits = payload.get("rate_limits") or (payload.get("info") or {}).get("rate_limits")
+                if limits:
+                    last = (entry.get("timestamp"), limits)
+        if last:
+            stamp, limits = last
+            out = []
+            for key, label in (("primary", "5-hour"), ("secondary", "week")):
+                item = limits.get(key) or {}
+                used = item.get("used_percent", item.get("used_percentage"))
+                if used is not None:
+                    reset = item.get("resets_at")
+                    note = " (reset since)" if reset and reset < NOW else f" (resets {when(reset)})"
+                    out.append(f"{label} {used:.0f}%{note}")
+            return f"Codex: {', '.join(out)}; snapshot {when(stamp)}"
+    return "Codex: no rate-limit snapshot in recent sessions"
+
+
+print(claude())
+print(codex())
