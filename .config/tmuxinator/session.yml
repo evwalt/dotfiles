@@ -46,6 +46,6 @@ on_project_first_start: ~/scripts/sidecar-init.sh >/dev/null 2>&1 &
 
 windows:
   - "7":
-      root: ~/
+      root: ~/dev/job-search
   - "8":
       root: ~/Library/CloudStorage/Dropbox/docs/notes

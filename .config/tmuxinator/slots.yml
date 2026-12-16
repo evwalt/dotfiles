@@ -1,5 +1,5 @@
 # /Users/evan/.config/tmuxinator/slots.yml
-# Sidecar v2 (slots): ~ on the left, sidecar shell (slot o) on the right at 30%. See ~/.config/tmux/README-slots.md.
+# Sidecar v2 (slots): ~/dev/job-search on the left, sidecar shell (slot o) on the right at 30%. See ~/.config/tmux/README-slots.md.
 # v1 is session.yml (needs sidecar.conf sourced in tmux.conf instead of slots.conf).
 
 name: slots
@@ -9,5 +9,5 @@ windows:
   - main:
       layout: main-vertical  # main-pane-width 70% is set in slots.conf
       panes:
-        - ~/scripts/slot tag u; clear
+        - cd ~/dev/job-search; ~/scripts/slot tag u; clear
         - ~/scripts/slot tag o; clear

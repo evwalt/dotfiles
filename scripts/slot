@@ -1,5 +1,5 @@
 #!/bin/sh
-# Slots (sidecar v2). One window with a left column (u = ~, e = notes) and a right
+# Slots (sidecar v2). One window with a left column (u = ~/dev/job-search, e = notes) and a right
 # column (o/k/j/q = Claude). Each pane carries its letter in @slot; right-column panes
 # also get @sidecar (border colour and "s" marker). Hidden panes wait in _slots.
 # Usage: slot show|zoom|split LETTER WINDOW_ID
@@ -32,7 +32,7 @@ t has-session -t "=$STASH" 2>/dev/null || t new-session -d -s "$STASH"
 # Find the slot's pane anywhere; create it (a plain shell) in the stash if it doesn't exist yet.
 p=$(t list-panes -a -F '#{@slot} #{pane_id}' | awk -v k="$key" '$1==k {print $2; exit}')
 if [ -z "$p" ]; then
-  dir=$HOME; [ "$key" = e ] && dir=$NOTES
+  dir=$HOME; [ "$key" = u ] && dir=$HOME/dev/job-search; [ "$key" = e ] && dir=$NOTES
   p=$(t new-window -d -P -F '#{pane_id}' -t "$STASH:" -c "$dir")
   tag "$key" "$p"
 fi

@@ -4,7 +4,7 @@ One window: a left column (dev, notes) and a right column (Claude, the "sidecar"
 Each column normally shows one pane; the rest wait in the `_slots` session.
 Right-column panes get `@sidecar`, so they keep the periwinkle border and the `s` marker.
 
-Start: `txss` (starts `tmuxinator start slots` with `TMUX_LAYOUT=slots`): ~ on the left, sidecar slot `o` on the
+Start: `txss` (starts `tmuxinator start slots` with `TMUX_LAYOUT=slots`): ~/dev/job-search on the left, sidecar slot `o` on the
 right at 30% width (as in v1). Start Claude yourself.
 
 ## Slots
@@ -13,12 +13,12 @@ Mode keys come in Dvorak mirror pairs (same finger, other hand): `y` or `f` for 
 
 | Key              | Pane            | Side  |
 |------------------|-----------------|-------|
-| prefix y u       | ~ (dev)         | left  |
+| prefix y u       | ~/dev/job-search | left |
 | prefix y e       | notes           | left  |
 | prefix y o/k/j/q | Claude sessions | right |
 | prefix y p . , ' | more Claude     | right |
 
-A missing slot is created on first press: a shell in ~ (u), a shell in the notes
+A missing slot is created on first press: a shell in ~/dev/job-search (u), a shell in the notes
 folder (e), or a plain shell in ~ for the sidecar slots; Claude is never started for you.
 Zoom for `. , '` is the shifted key: `> < "`.
 
@@ -45,7 +45,7 @@ a (last-window), B (status bar). find-window moved from f to g; the clock (t) is
 ## Split directory
 `"` and `%` splits open in `@job_dir` (`~/dev/job-search`, set in `tmux.conf`) in both v1 and v2,
 and so does the v1 sidecar pane (`scripts/sidecar.rs`). Window roots (tmuxinator) and new
-windows are unchanged: in `txs`, window 7 opens in ~ and window 8 in the notes folder.
+windows are unchanged: in `txs`, window 7 opens in ~/dev/job-search and window 8 in the notes folder.
 
 ## Files
 - `~/.config/tmux/slots.conf`: v2 bindings
