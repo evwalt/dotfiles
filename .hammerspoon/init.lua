@@ -229,7 +229,9 @@ local function refreshBorder()
 					count = count + 1
 				end
 			end
-			if count > 1 then
+			-- A window an agent is using has its own sand frame (~/scripts/agent-window-border);
+			-- two canvases on one frame keep swapping which is on top, so it wins there.
+			if count > 1 and not (_agentBorders and _agentBorders[focused:id()]) then
 				target = focused:frame()
 			end
 		end
