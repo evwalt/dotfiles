@@ -14,7 +14,7 @@ else
 fi
 
 # Paths that belong only in the private repo.
-private_only='^(\.claude/|\.codex/|Codex/|opencode-history/|\.gemini/|GEMINI\.md$|\.ssh/|\.local/bin/|\.config/ltex/|\.config/codebook/|\.config/zsh/private\.zsh$|\.config/nvim/lua/config/private/)'
+private_only='^(\.claude/|\.codex/|Codex/|opencode-history/|\.gemini/|GEMINI\.md$|\.ssh/|\.local/bin/|\.config/ltex/|\.config/codebook/|\.config/zsh/private\.zsh$|\.config/nvim/lua/config/private/|scripts/ask-chatgpt$)'
 # Exceptions inside those paths that are public.
 public_ok='^(\.claude/themes/)'
 
