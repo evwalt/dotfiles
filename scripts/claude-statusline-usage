@@ -22,13 +22,24 @@ parts = [f"model: {model}"] if model else []
 effort = (data.get("effort") or {}).get("level")
 if effort:
     parts.append(f"effort: {effort}")
+cached = False
 if limits:
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     tmp = CACHE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"saved_at": int(time.time()), "rate_limits": limits}))
     tmp.replace(CACHE)
-    for key, label in (("five_hour", "5h"), ("seven_day", "week")):
-        used = (limits.get(key) or {}).get("used_percentage")
-        if used is not None:
-            parts.append(f"{label}: {used:.0f}%")
+else:
+    # A fresh session has no rate_limits until its first API response; show the
+    # last saved values meanwhile, skipping windows that have since reset.
+    try:
+        limits = json.loads(CACHE.read_text()).get("rate_limits") or {}
+        cached = True
+    except Exception:
+        limits = {}
+for key, label in (("five_hour", "5h"), ("seven_day", "week")):
+    window = limits.get(key) or {}
+    used = window.get("used_percentage")
+    if used is None or (cached and (window.get("resets_at") or 0) <= time.time()):
+        continue
+    parts.append(f"{label}: {used:.0f}%" + ("*" if cached else ""))
 print(" · ".join(parts))
