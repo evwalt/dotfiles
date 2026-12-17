@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Git pre-commit hook shared by the public and private yadm repos (symlinked into each repo.git/hooks).
-# Blocks: a file tracked by both repos, private-only paths in the public repo, and .env files anywhere.
-# Ownership map: ~/.claude/CLAUDE.md, Dotfiles section.
+# Blocks: a file tracked by both repos, private-only paths in the public repo, .env files anywhere,
+# and in the public repo: any new file not named in YADM_NEW_PUBLIC, and added lines that carry
+# personal data (an email address, a phone number, or a marker from ~/.config/yadm/private-markers.txt).
+# Ownership map: ~/.config/yadm/ownership.md.
 set -euo pipefail
 
 public=$HOME/.local/share/yadm/repo.git
@@ -14,7 +16,7 @@ else
 fi
 
 # Paths that belong only in the private repo.
-private_only='^(\.claude/|\.codex/|Codex/|opencode-history/|\.gemini/|GEMINI\.md$|\.ssh/|\.local/bin/|\.config/ltex/|\.config/codebook/|\.config/zsh/private\.zsh$|\.config/nvim/lua/config/private/|scripts/ask-chatgpt$)'
+private_only='^(\.claude/|\.codex/|Codex/|opencode-history/|\.gemini/|GEMINI\.md$|\.ssh/|\.local/bin/|\.config/ltex/|\.config/codebook/|\.config/zsh/private\.zsh$|\.config/nvim/lua/config/private/|scripts/ask-chatgpt$|\.config/agents/(working-style|writing|machine)\.md$|\.config/yadm/private-markers\.txt$)'
 # Exceptions inside those paths that are public.
 public_ok='^(\.claude/themes/)'
 
@@ -32,6 +34,27 @@ while IFS= read -r f; do
     bad+=("$f: private-only path, use yadm-private")
   fi
 done <<< "$staged"
+
+if [[ $name == public ]]; then
+  # New files go private by default. A new public file needs Evan's go for that exact path,
+  # passed as YADM_NEW_PUBLIC="path1 path2".
+  added=$(git diff --cached --name-only --diff-filter=A)
+  [[ -z $added ]] || while IFS= read -r f; do
+    [[ " ${YADM_NEW_PUBLIC:-} " == *" $f "* ]] || bad+=("$f: new public file; new files go to yadm-private unless Evan approves this path (YADM_NEW_PUBLIC)")
+  done <<< "$added"
+
+  # Personal data in added lines. Markers live in the private repo so that the list itself stays private.
+  lines=$(git diff --cached -U0 --no-color --diff-filter=ACMR | grep -E '^\+' | grep -vE '^\+\+\+ ' || true)
+  pats=('[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|net|org|edu|gov|io|dev|us)\b' '\(?[0-9]{3}\)?[-. ][0-9]{3}[-. ][0-9]{4}\b')
+  markers=$HOME/.config/yadm/private-markers.txt
+  if [[ -r $markers ]]; then
+    while IFS= read -r m; do [[ -z $m || $m == \#* ]] || pats+=("$m"); done < "$markers"
+  fi
+  for p in "${pats[@]}"; do
+    hit=$(printf '%s\n' "$lines" | grep -iE -- "$p" | grep -vE 'noreply|example\.(com|org)|@users\.noreply' | head -1 || true)
+    [[ -z $hit ]] || bad+=("personal data in an added line (pattern: $p): ${hit:0:100}")
+  done
+fi
 
 # Codex carries a generated copy of the shared commit conventions; keep it current.
 if ! sync_err=$("$HOME/scripts/agents-sync" --check 2>&1); then bad+=("$sync_err"); fi
