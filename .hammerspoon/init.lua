@@ -358,7 +358,7 @@ local clockCanvas, clockTimer, barCanvas, battCanvas
 local ctCanvases = {} -- the ct slot canvases, keyed by timer table; runtime only
 local updateCt -- the ct slot left of the clock; defined with command mode below
 local updateBatt -- the battery panel between the clock and the ct slots; defined below the clock
-local setShelfMode -- "shown", "hidden" or "auto"; defined with window management below
+local setShelfMode -- "shown" or "hidden"; defined with window management below
 local toggleCt -- show/hide that slot (the timer and alarm keep running)
 
 local function clockText()
@@ -865,32 +865,22 @@ local commandItems = {
 	},
 	{
 		nil,
-		"Shelf Shown",
+		"Shelf Show",
 		function()
 			setShelfMode("shown")
 		end,
 		status = function() -- the mode is defined further down; it is mirrored in settings
-			return "now " .. (hs.settings.get("shelfMode") or "auto")
+			return hs.settings.get("shelfMode") == "hidden" and "now hidden" or "now shown"
 		end,
 	},
 	{
 		nil,
-		"Shelf Hidden",
+		"Shelf Hide",
 		function()
 			setShelfMode("hidden")
 		end,
 		status = function()
-			return "now " .. (hs.settings.get("shelfMode") or "auto")
-		end,
-	},
-	{
-		nil,
-		"Shelf Auto",
-		function()
-			setShelfMode("auto")
-		end,
-		status = function()
-			return "now " .. (hs.settings.get("shelfMode") or "auto")
+			return hs.settings.get("shelfMode") == "hidden" and "now hidden" or "now shown"
 		end,
 	},
 	{
@@ -2545,18 +2535,13 @@ firefoxShortcutTap:start()
 -- command mode follows, and then, as in the Dock, running apps that aren't in it, in launch order.
 -- Click to open or focus an app. Running apps are brighter and the front app is periwinkle. While
 -- the shelf shows, moveAndResize leaves its height free on that screen; while it's hidden, windows
--- get the full height. Modes, set in command mode and kept in hs.settings: shown, hidden, or auto
--- (default: shown only when every display is built in, i.e. the laptop is away from its monitor).
+-- get the full height. Shown (default) or hidden, set in command mode and kept in hs.settings.
 local SHELF_COLORS = {
 	idle = { hex = "#8a8fb0", alpha = 0.95 }, -- not running: Alacritty's bright black
 	running = { hex = "#c0c6d6", alpha = 0.95 }, -- the clock's text
 	front = { hex = "#b1b9f9", alpha = 1 }, -- periwinkle accent
 }
-if hs.settings.get("shelfMode") then -- the shelf's old name; remove after a reload
-	hs.settings.set("shelfMode", hs.settings.get("shelfMode"))
-	hs.settings.clear("shelfMode")
-end
-local shelfMode = hs.settings.get("shelfMode") or "auto"
+local shelfMode = hs.settings.get("shelfMode") == "hidden" and "hidden" or "shown"
 local shelfCanvas, shelfScreen, shelfH
 -- 13pt text with no padding makes a 16pt strip, which leaves the built-in screen 884pt: exactly
 -- 52 rows of Alacritty's 17pt cells at its 14.5 font size (20pt fit only 51, leaving 13pt blank).
@@ -2647,17 +2632,7 @@ local function shelfList()
 end
 
 local function shelfWanted()
-	if shelfMode == "shown" then
-		return true
-	elseif shelfMode == "hidden" then
-		return false
-	end
-	for _, screen in ipairs(hs.screen.allScreens()) do
-		if not screen:name():find("Built%-in") then
-			return false
-		end
-	end
-	return true
+	return shelfMode == "shown"
 end
 
 local function shelfDelete()
@@ -2754,7 +2729,7 @@ setShelfMode = function(mode)
 	shelfMode = mode
 	hs.settings.set("shelfMode", mode)
 	shelfBuild()
-	hs.alert.show("Shelf " .. mode .. (mode == "auto" and (shelfCanvas and " (shown)" or " (hidden)") or ""), 1)
+	hs.alert.show("Shelf " .. mode, 1)
 end
 
 shelfLoadApps()
