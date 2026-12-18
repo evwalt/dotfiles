@@ -849,8 +849,8 @@ end
 -- Sets the auto-hide delay, restarting the Dock (it flickers for about a second) only on a change.
 -- Modes and the Dock delay share one table: the main chunk is near Lua's 200-local limit.
 local modes = {
-	Laptop = { delay = 1, shelf = "shown" },
-	Desk = { delay = 0, shelf = "hidden" },
+	Laptop = { delay = 1, shelf = "shown", layout = "Dvorak" },
+	Desk = { delay = 0, shelf = "hidden", layout = "U.S." }, -- the desk keyboard does Dvorak in firmware
 }
 function modes.setDockDelay(delay, quiet)
 	if (dockRevealDelay() or 0) ~= delay then
@@ -867,11 +867,28 @@ function modes.setDockDelay(delay, quiet)
 	end
 end
 -- Laptop mode (no external monitor): Dock delay 1 s and the shelf shown. Desk mode: delay 0, no shelf.
+-- Hotkeys bind to key codes in the layout active at load, so a layout change reloads the config;
+-- the alert to show afterward waits in hs.settings.
+function modes.setLayout(layout, message)
+	message = message or ("Keyboard " .. (layout == "Dvorak" and "Dvorak" or "QWERTY"))
+	if hs.keycodes.currentLayout() == layout then
+		hs.alert.show(message, 1)
+		return
+	end
+	hs.keycodes.setLayout(layout)
+	hs.settings.set("alertAfterReload", message)
+	hs.timer.doAfter(0.3, hs.reload)
+end
+if hs.settings.get("alertAfterReload") then
+	hs.alert.show(hs.settings.get("alertAfterReload"), 1)
+	hs.settings.clear("alertAfterReload")
+end
 function modes.current()
 	local delay, shelf = dockRevealDelay() or 0, hs.settings.get("shelfMode") == "hidden" and "hidden" or "shown"
+	local layout = hs.keycodes.currentLayout()
 	for _, name in ipairs({ "Laptop", "Desk" }) do
 		local mode = modes[name]
-		if mode.delay == delay and mode.shelf == shelf then
+		if mode.delay == delay and mode.shelf == shelf and mode.layout == layout then
 			return name
 		end
 	end
@@ -880,7 +897,7 @@ end
 function modes.set(name)
 	modes.setDockDelay(modes[name].delay, true)
 	setShelfMode(modes[name].shelf, true)
-	hs.alert.show(name .. " mode", 1)
+	modes.setLayout(modes[name].layout, name .. " mode")
 end
 local commandItems = {
 	{
@@ -911,12 +928,22 @@ local commandItems = {
 	},
 	{
 		nil,
-		"Toggle Desk/Laptop Mode", -- Desk: Dock delay 0, shelf hidden; Laptop: Dock delay 1 s, shelf shown
+		"Toggle Desk/Laptop Mode", -- Desk: Dock delay 0, no shelf, QWERTY; Laptop: 1 s, shelf, Dvorak
 		function()
 			modes.set(modes.current() == "Laptop" and "Desk" or "Laptop")
 		end,
 		status = function()
 			return modes.current():lower()
+		end,
+	},
+	{
+		nil,
+		"Toggle Keyboard Layout",
+		function()
+			modes.setLayout(hs.keycodes.currentLayout() == "Dvorak" and "U.S." or "Dvorak")
+		end,
+		status = function()
+			return hs.keycodes.currentLayout() == "Dvorak" and "dvorak" or "qwerty"
 		end,
 	},
 	{
@@ -2818,7 +2845,8 @@ do
 		lastExternal = n
 		local name = n > 0 and "Desk" or "Laptop"
 		if modes.current() ~= name then
-			local what = name == "Desk" and "Dock delay 0, shelf hidden" or "Dock delay 1 s, shelf shown"
+			local what = name == "Desk" and "Dock delay 0s, shelf hidden, QWERTY"
+				or "Dock delay 1s, shelf shown, Dvorak"
 			confirmPrompt(
 				name .. " Mode",
 				"Monitor " .. (n > 0 and "connected" or "disconnected") .. ". Switch to " .. name .. " mode?\n(" .. what .. ")",
