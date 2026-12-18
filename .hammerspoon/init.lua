@@ -676,7 +676,18 @@ local picker1Items = {
 	{ "n", "Spotify" },
 	{ "b", "Cut (s-x)", keyStroker({ "cmd" }, "x"), front = true },
 	-- Firefox's Open Tabs panel key; userChrome.css (~/.config/firefox) uses it to pin the bars.
-	{ "m", "Pin Firefox Bars (C-u)", keyStroker({ "ctrl" }, "u"), front = true },
+	{
+		"m",
+		"Toggle Firefox Bars (C-u)",
+		keyStroker({ "ctrl" }, "u"),
+		front = true,
+		-- Read live: the bars are pinned while View > Sidebar > Open Tabs is ticked.
+		status = function()
+			local fx = hs.application.get("Firefox")
+			local item = fx and fx:findMenuItem({ "View", "Sidebar", "Open Tabs" })
+			return item and item.ticked and "shown" or "hidden"
+		end,
+	},
 	{
 		"w",
 		"Toggle Clock",
