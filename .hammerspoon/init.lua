@@ -1017,6 +1017,9 @@ for _, command in ipairs(namedCommands) do
 		commandMode(command.fill)
 	end, { name = command.name, fill = command.fill })
 end
+table.sort(commandItems, function(a, b) -- alphabetical, after the named commands
+	return a[2]:lower() < b[2]:lower()
+end)
 for _, item in ipairs(commandItems) do
 	addSearchEntry("Command Mode", item[2], ":", item[3], { status = item.status })
 end
@@ -2332,7 +2335,6 @@ local function cmdResolve(line, selected, showAll)
 	end
 	return (pick.exact and row.direct or row.run), row.words
 end
-local CMD_MATCHES_MAX = 10 -- matches listed under the prompt at once; more scroll
 
 local cmd = { text = {}, cursor = 0, killed = "", error = nil, selected = 1, top = 1 }
 local CMD_HISTORY_MAX = 100
@@ -2392,9 +2394,9 @@ local function cmdRender()
 		local list, kind = cmdList(line, cmd.showAll)
 		cmd.selected = math.min(cmd.selected, math.max(1, #list))
 		cmd.top = math.min(cmd.top, cmd.selected)
-		-- The Tab list fills the screen like search: less the prompt, a blank and header per group
-		-- (8 lines), the position line and 2 lines of padding.
-		local max = kind == "all" and math.max(1, alertLinesFit() - 12) or CMD_MATCHES_MAX
+		-- Both lists fill the screen like search: less the prompt, a blank (and in the Tab list a
+		-- header) per group (8 lines there, 1 here), the position line and 2 lines of padding.
+		local max = math.max(1, alertLinesFit() - (kind == "all" and 12 or 5))
 		cmd.page = max -- for C-d/C-u (listNav)
 		cmd.top = math.max(cmd.top, cmd.selected - max + 1)
 		local last = math.min(#list, cmd.top + max - 1)
