@@ -839,6 +839,22 @@ local commandItems = {
 	},
 	{
 		nil,
+		"Toggle Dock Reveal Delay", -- with Dock auto-hide on, a very long delay keeps the real Dock hidden
+		function()
+			local long = hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null") ~= ""
+			hs.execute(
+				long and "defaults delete com.apple.dock autohide-delay; killall Dock"
+					or "defaults write com.apple.dock autohide-delay -float 1000; killall Dock"
+			)
+			hs.alert.show("Dock reveal delay " .. (long and "off" or "very long"), 1)
+		end,
+		status = function()
+			return hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null") ~= "" and "very long"
+				or "off"
+		end,
+	},
+	{
+		nil,
 		"Toggle Clock Seconds",
 		toggleClockSecs,
 		status = function()
@@ -2454,8 +2470,8 @@ firefoxShortcutTap:start()
 
 --- Dock Bar ---
 -- The Dock's apps as text buttons in a clock-styled strip along the bottom of the primary screen,
--- read from the Dock's own settings at load. Click to open or focus an app. Running apps are
--- brighter and the front app is periwinkle. While the bar shows, moveAndResize leaves its height
+-- read from the Dock's own settings at load, then a Command button for command mode. Click to open
+-- or focus an app. Running apps are brighter and the front app is periwinkle. While the bar shows, moveAndResize leaves its height
 -- free on that screen; while it's hidden, windows get the full height. Modes, set in command mode
 -- and kept in hs.settings: shown, hidden, or auto (default: shown only when every display is
 -- built in, i.e. the laptop is away from its monitor).
@@ -2464,10 +2480,9 @@ local DOCK_COLORS = {
 	running = { hex = "#c0c6d6", alpha = 0.95 }, -- the clock's text
 	front = { hex = "#b1b9f9", alpha = 1 }, -- periwinkle accent
 }
-local DOCK_ITEM_PAD = 10 -- px each side of an item's name
 local dockBarMode = hs.settings.get("dockBarMode") or "auto"
 local dockBarCanvas, dockBarScreen, dockBarH
-local dockBarApps = {} -- { label, bundleID }
+local dockBarApps = {} -- { label, id = bundleID } per app, then { label, action } buttons
 
 local function dockBarLoadApps()
 	dockBarApps = {}
@@ -2478,6 +2493,12 @@ local function dockBarLoadApps()
 			table.insert(dockBarApps, { label = tile["file-label"], id = tile["bundle-identifier"] })
 		end
 	end
+	table.insert(dockBarApps, {
+		label = "Command",
+		action = function()
+			commandMode()
+		end,
+	})
 end
 
 local function dockBarWanted()
@@ -2510,7 +2531,9 @@ local function dockBarColor()
 	local frontID = front and front:bundleID()
 	for i, app in ipairs(dockBarApps) do
 		local level = "idle"
-		if app.id == frontID then
+		if not app.id then
+			level = "running" -- a Hammerspoon button, always available
+		elseif app.id == frontID then
 			level = "front"
 		elseif #hs.application.applicationsForBundleID(app.id) > 0 then
 			level = "running"
@@ -2528,9 +2551,11 @@ local function dockBarBuild()
 	local f = screen:frame()
 	local style = { font = clockFont, size = clockSize }
 	dockBarH = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
+	-- Names two spaces apart; each click target takes half the gap on either side.
+	local pad = hs.drawing.getTextDrawingSize("  ", style).w / 2
 	local widths, total = {}, 0
 	for i, app in ipairs(dockBarApps) do
-		widths[i] = math.ceil(hs.drawing.getTextDrawingSize(app.label, style).w) + 2 * DOCK_ITEM_PAD
+		widths[i] = math.ceil(hs.drawing.getTextDrawingSize(app.label, style).w + 2 * pad)
 		total = total + widths[i]
 	end
 	local canvas = hs.canvas.new({ x = f.x, y = f.y + f.h - dockBarH, w = f.w, h = dockBarH })
@@ -2548,7 +2573,7 @@ local function dockBarBuild()
 	for i, app in ipairs(dockBarApps) do
 		canvas:appendElements({
 			type = "text",
-			id = app.id,
+			id = tostring(i),
 			text = app.label,
 			textFont = clockFont,
 			textSize = clockSize,
@@ -2559,8 +2584,11 @@ local function dockBarBuild()
 		x = x + widths[i]
 	end
 	canvas:mouseCallback(function(_, message, id)
-		if message == "mouseUp" and id then
-			hs.application.launchOrFocusByBundleID(id)
+		local app = message == "mouseUp" and dockBarApps[tonumber(id)]
+		if app and app.action then
+			app.action()
+		elseif app then
+			hs.application.launchOrFocusByBundleID(app.id)
 		end
 	end)
 	dockBarCanvas, dockBarScreen = canvas, screen
