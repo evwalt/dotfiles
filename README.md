@@ -1,6 +1,6 @@
 # Dotfiles
 
-My macOS setup, built around Neovim, Zsh, tmux, and a Dvorak keyboard, managed with [yadm](https://yadm.io) so every file stays at its normal path under `$HOME`.
+My macOS setup, built around Neovim, Zsh, tmux, Hammerspoon, and a Dvorak keyboard, managed with [yadm](https://yadm.io) so every file stays at its normal path under `$HOME`.
 
 It's a personal config, not a framework. Borrow whatever's useful; the pieces below are the ones most worth a look.
 
@@ -26,11 +26,17 @@ Where it's defined:
 
 **tmux slots** (experimental, [`scripts/slot`](scripts/slot)): a simpler take on the sidecar in one window. Each pane gets a letter, and a key pair mirrored across both hands for Dvorak brings it into its column, zooms it, or splits it in; hidden panes wait in a stash session. A small shell script, wired up in [`slots.conf`](.config/tmux/slots.conf), with a key reference in [`README-slots.md`](.config/tmux/README-slots.md). One line in `tmux.conf` picks slots or the sidecar.
 
-**Hammerspoon** ([`.hammerspoon/init.lua`](.hammerspoon/init.lua)):
+**Hammerspoon desktop layer** ([`.hammerspoon/init.lua`](.hammerspoon/init.lua)): a single Lua config that does the work of a launcher, window manager, and status bar, all from the keyboard.
 
-- Hyper-key pickers: one combo opens a hint panel of sub-keys, each mirrored on the other hand for Dvorak, with fuzzy search across every picker
-- A floating 24-hour clock with an optional countdown slot
-- A focus border for Firefox when more than one window is open
+![Hammerspoon picker hint panel](.github/assets/hammerspoon-picker.png)
+
+- **Hyper-key pickers:** one combo opens a hint panel of sub-keys, each mirrored on the other hand for Dvorak. Toggles show their state inline ("Toggle Clock [shown]").
+- **Search and command mode:** fuzzy search across every picker item and Hyper key, and a vim-style `:` prompt with normal and insert modes, counts, and history. It runs any item by name and starts countdown timers (`ct 30m -m "Deep work"`).
+- **Window snapping:** Ctrl-Alt layouts for halves, thirds, two-thirds, fourths, and maximize.
+- **Shelf:** the Dock's apps as a text strip along the bottom of the screen. Windows resize around it.
+- **Desk and Laptop modes:** when the monitors change, a prompt switches the Dock delay, the shelf, and the keyboard layout.
+- **Floating clock** with a battery readout and countdown timers. Timers persist across reloads.
+- **Firefox extras:** a focus border when more than one window is open, a toggle for the hidden bars, and a history dump when Firefox quits.
 
 **Scripts** ([`scripts/`](scripts)): small tools such as `ct` (terminal countdown timer), `msgs` (read iMessages with contact names, read-only), and `ytt` (save a YouTube transcript).
 
