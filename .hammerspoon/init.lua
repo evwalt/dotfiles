@@ -1702,12 +1702,11 @@ local function vimNormal(state, event, key, flags)
 	end
 	local op = state.pending
 	state.pending = nil
-	if op == "g" then -- gg is listNav's; ge and gE move; anything else after g starts fresh
-		op = nil
+	if op == "g" then -- gg is listNav's; ge and gE move; anything else after g does nothing, as in vim
 		if ch == "e" or ch == "E" then
 			state.cursor = motion("g" .. ch) or c
-			return "cursor"
 		end
+		return "cursor"
 	end
 	if op == "r" then
 		if printable and c + n <= #t then -- 3rx: three chars, as in vim
