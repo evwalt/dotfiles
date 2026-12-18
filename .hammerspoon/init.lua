@@ -839,18 +839,18 @@ local commandItems = {
 	},
 	{
 		nil,
-		"Toggle Dock Reveal Delay", -- with Dock auto-hide on, a very long delay keeps the real Dock hidden
+		"Toggle Dock Reveal Delay", -- with Dock auto-hide on, the Dock waits this long under the mouse
 		function()
-			local long = hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null") ~= ""
+			local on = hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null") ~= ""
 			hs.execute(
-				long and "defaults delete com.apple.dock autohide-delay; killall Dock"
-					or "defaults write com.apple.dock autohide-delay -float 1000; killall Dock"
+				on and "defaults delete com.apple.dock autohide-delay; killall Dock"
+					or "defaults write com.apple.dock autohide-delay -float 3; killall Dock"
 			)
-			hs.alert.show("Dock reveal delay " .. (long and "off" or "very long"), 1)
+			hs.alert.show("Dock reveal delay " .. (on and "off" or "3 s"), 1)
 		end,
 		status = function()
-			return hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null") ~= "" and "very long"
-				or "off"
+			local delay = hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null"):gsub("%s", "")
+			return delay ~= "" and (delay .. " s") or "off"
 		end,
 	},
 	{
@@ -2478,9 +2478,11 @@ firefoxShortcutTap:start()
 
 --- Dock Bar ---
 -- The Dock's apps as text buttons in a clock-styled strip along the bottom of the primary screen,
--- read from the Dock's own settings at load, then a Command button for command mode. Click to open
--- or focus an app. Running apps are brighter and the front app is periwinkle. While the bar shows, moveAndResize leaves its height
--- free on that screen; while it's hidden, windows get the full height. Modes, set in command mode
+-- read from the Dock's own settings at load. DOCK_SKIP apps never show; DOCK_WHEN_RUNNING apps show
+-- in their Dock place only while running. A Command button for command mode follows, and then, as
+-- in the Dock, running apps that aren't in it, in launch order. Click to open or focus an app.
+-- Running apps are brighter and the front app is periwinkle. While the bar shows, moveAndResize
+-- leaves its height free on that screen; while it's hidden, windows get the full height. Modes, set in command mode
 -- and kept in hs.settings: shown, hidden, or auto (default: shown only when every display is
 -- built in, i.e. the laptop is away from its monitor).
 local DOCK_COLORS = {
@@ -2490,23 +2492,85 @@ local DOCK_COLORS = {
 }
 local dockBarMode = hs.settings.get("dockBarMode") or "auto"
 local dockBarCanvas, dockBarScreen, dockBarH
-local dockBarApps = {} -- { label, id = bundleID } per app, then { label, action } buttons
+local DOCK_SKIP = { -- by bundle ID
+	["com.superultra.Homerow"] = true,
+	["com.apple.finder"] = true, -- always running; never on the bar
+}
+local DOCK_WHEN_RUNNING = {
+	["com.apple.Notes"] = true,
+	["net.sourceforge.skim-app.skim"] = true,
+	["com.spotify.client"] = true,
+	["com.apple.ActivityMonitor"] = true,
+	["com.apple.AddressBook"] = true, -- Contacts
+	["com.google.Chrome"] = true,
+	["com.apple.Safari"] = true,
+}
+local DOCK_COMMAND = {
+	label = "Command",
+	action = function()
+		commandMode()
+	end,
+}
+local dockBarPinned, dockBarInDock = {}, {} -- the Dock's apps as { label, id }, and a set of their IDs
+local dockBarExtras = {} -- running apps not in the Dock, as { label, id }, in launch order
+local dockBarApps = {} -- what the bar shows: apps as { label, id }, buttons as { label, action }
+
+local function dockBarRunning(id)
+	return #hs.application.applicationsForBundleID(id) > 0
+end
+
+-- A regular app (one with a Dock icon) that the Dock doesn't list.
+local function dockBarIsExtra(app)
+	local id = app:bundleID()
+	return id ~= nil and app:kind() == 1 and not DOCK_SKIP[id] and not dockBarInDock[id]
+end
+
+local function dockBarAddExtra(app)
+	if not dockBarIsExtra(app) then
+		return
+	end
+	for _, extra in ipairs(dockBarExtras) do
+		if extra.id == app:bundleID() then
+			return
+		end
+	end
+	table.insert(dockBarExtras, { label = app:name(), id = app:bundleID() })
+end
 
 local function dockBarLoadApps()
-	dockBarApps = {}
+	dockBarPinned, dockBarInDock = {}, {}
 	local prefs = hs.plist.read(os.getenv("HOME") .. "/Library/Preferences/com.apple.dock.plist")
 	for _, item in ipairs(prefs and prefs["persistent-apps"] or {}) do
 		local tile = item["tile-data"] or {}
-		if tile["file-label"] and tile["bundle-identifier"] then
-			table.insert(dockBarApps, { label = tile["file-label"], id = tile["bundle-identifier"] })
+		local id = tile["bundle-identifier"]
+		if tile["file-label"] and id then
+			table.insert(dockBarPinned, { label = tile["file-label"], id = id })
+			dockBarInDock[id] = true
 		end
 	end
-	table.insert(dockBarApps, {
-		label = "Command",
-		action = function()
-			commandMode()
-		end,
-	})
+	for _, app in ipairs(hs.application.runningApplications()) do -- launch order unknown at load
+		dockBarAddExtra(app)
+	end
+end
+
+-- The bar's items now; drops extras that have quit.
+local function dockBarList()
+	local items = {}
+	for _, app in ipairs(dockBarPinned) do
+		if not DOCK_SKIP[app.id] and (not DOCK_WHEN_RUNNING[app.id] or dockBarRunning(app.id)) then
+			table.insert(items, app)
+		end
+	end
+	table.insert(items, DOCK_COMMAND)
+	local kept = {}
+	for _, extra in ipairs(dockBarExtras) do
+		if dockBarRunning(extra.id) then
+			table.insert(kept, extra)
+			table.insert(items, extra)
+		end
+	end
+	dockBarExtras = kept
+	return items
 end
 
 local function dockBarWanted()
@@ -2552,9 +2616,10 @@ end
 
 local function dockBarBuild()
 	dockBarDelete()
-	if not dockBarWanted() or #dockBarApps == 0 then
+	if not dockBarWanted() then
 		return
 	end
+	dockBarApps = dockBarList()
 	local screen = hs.screen.primaryScreen()
 	local f = screen:frame()
 	local style = { font = clockFont, size = clockSize }
@@ -2622,9 +2687,18 @@ end
 dockBarLoadApps()
 -- Globals, so the watchers aren't garbage-collected.
 ---@diagnostic disable-next-line: lowercase-global
-dockBarAppWatcher = hs.application.watcher.new(function(_, event)
+-- Launches and quits change which apps show; a short wait lets a quit app leave the running list.
+local dockBarRebuild = hs.timer.delayed.new(0.5, dockBarBuild)
+dockBarAppWatcher = hs.application.watcher.new(function(_, event, app)
 	local e = hs.application.watcher
-	if event == e.launched or event == e.terminated or event == e.activated then
+	if event == e.launched then
+		if app then
+			dockBarAddExtra(app)
+		end
+		dockBarRebuild:start()
+	elseif event == e.terminated then
+		dockBarRebuild:start()
+	elseif event == e.activated then
 		dockBarColor()
 	end
 end):start()
