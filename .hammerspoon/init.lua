@@ -355,6 +355,7 @@ local CLOCK_PAD_X, CLOCK_PAD_Y, CLOCK_INSET = 8, 3, 0
 local clockCanvas, clockTimer
 local updateCt -- the ct slot left of the clock; defined with command mode below
 local updateBatt -- the battery panel between the clock and the ct slots; defined below the clock
+local setDockBarMode -- "shown", "hidden" or "auto"; defined with window management below
 local toggleCt -- show/hide that slot (the timer and alarm keep running)
 
 local function clockText()
@@ -804,6 +805,36 @@ local commandItems = {
 		toggleBatt,
 		status = function()
 			return battOn and "shown" or "hidden"
+		end,
+	},
+	{
+		nil,
+		"Dock Bar Shown",
+		function()
+			setDockBarMode("shown")
+		end,
+		status = function() -- the mode is defined further down; it is mirrored in settings
+			return "now " .. (hs.settings.get("dockBarMode") or "auto")
+		end,
+	},
+	{
+		nil,
+		"Dock Bar Hidden",
+		function()
+			setDockBarMode("hidden")
+		end,
+		status = function()
+			return "now " .. (hs.settings.get("dockBarMode") or "auto")
+		end,
+	},
+	{
+		nil,
+		"Dock Bar Auto",
+		function()
+			setDockBarMode("auto")
+		end,
+		status = function()
+			return "now " .. (hs.settings.get("dockBarMode") or "auto")
 		end,
 	},
 	{
@@ -2421,6 +2452,150 @@ firefoxShortcutTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, functi
 end)
 firefoxShortcutTap:start()
 
+--- Dock Bar ---
+-- The Dock's apps as text buttons in a clock-styled strip along the bottom of the primary screen,
+-- read from the Dock's own settings at load. Click to open or focus an app. Running apps are
+-- brighter and the front app is periwinkle. While the bar shows, moveAndResize leaves its height
+-- free on that screen; while it's hidden, windows get the full height. Modes, set in command mode
+-- and kept in hs.settings: shown, hidden, or auto (default: shown only when every display is
+-- built in, i.e. the laptop is away from its monitor).
+local DOCK_COLORS = {
+	idle = { hex = "#8a8fb0", alpha = 0.95 }, -- not running: Alacritty's bright black
+	running = { hex = "#c0c6d6", alpha = 0.95 }, -- the clock's text
+	front = { hex = "#b1b9f9", alpha = 1 }, -- periwinkle accent
+}
+local DOCK_ITEM_PAD = 10 -- px each side of an item's name
+local dockBarMode = hs.settings.get("dockBarMode") or "auto"
+local dockBarCanvas, dockBarScreen, dockBarH
+local dockBarApps = {} -- { label, bundleID }
+
+local function dockBarLoadApps()
+	dockBarApps = {}
+	local prefs = hs.plist.read(os.getenv("HOME") .. "/Library/Preferences/com.apple.dock.plist")
+	for _, item in ipairs(prefs and prefs["persistent-apps"] or {}) do
+		local tile = item["tile-data"] or {}
+		if tile["file-label"] and tile["bundle-identifier"] then
+			table.insert(dockBarApps, { label = tile["file-label"], id = tile["bundle-identifier"] })
+		end
+	end
+end
+
+local function dockBarWanted()
+	if dockBarMode == "shown" then
+		return true
+	elseif dockBarMode == "hidden" then
+		return false
+	end
+	for _, screen in ipairs(hs.screen.allScreens()) do
+		if not screen:name():find("Built%-in") then
+			return false
+		end
+	end
+	return true
+end
+
+local function dockBarDelete()
+	if dockBarCanvas then
+		dockBarCanvas:delete()
+		dockBarCanvas, dockBarScreen = nil, nil
+	end
+end
+
+-- Colors only; the layout is fixed until the bar is rebuilt.
+local function dockBarColor()
+	if not dockBarCanvas then
+		return
+	end
+	local front = hs.application.frontmostApplication()
+	local frontID = front and front:bundleID()
+	for i, app in ipairs(dockBarApps) do
+		local level = "idle"
+		if app.id == frontID then
+			level = "front"
+		elseif #hs.application.applicationsForBundleID(app.id) > 0 then
+			level = "running"
+		end
+		dockBarCanvas[i + 1].textColor = DOCK_COLORS[level]
+	end
+end
+
+local function dockBarBuild()
+	dockBarDelete()
+	if not dockBarWanted() or #dockBarApps == 0 then
+		return
+	end
+	local screen = hs.screen.primaryScreen()
+	local f = screen:frame()
+	local style = { font = clockFont, size = clockSize }
+	dockBarH = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
+	local widths, total = {}, 0
+	for i, app in ipairs(dockBarApps) do
+		widths[i] = math.ceil(hs.drawing.getTextDrawingSize(app.label, style).w) + 2 * DOCK_ITEM_PAD
+		total = total + widths[i]
+	end
+	local canvas = hs.canvas.new({ x = f.x, y = f.y + f.h - dockBarH, w = f.w, h = dockBarH })
+	canvas:level(hs.canvas.windowLevels.floating) -- above normal windows
+	canvas:behavior({ "canJoinAllSpaces", "stationary" })
+	canvas:clickActivating(false) -- a click focuses the app, not Hammerspoon
+	canvas:appendElements({
+		type = "rectangle",
+		action = "strokeAndFill",
+		fillColor = { hex = "#0c0c16", alpha = 0.9 },
+		strokeColor = { hex = "#c0c6d6", alpha = 0.15 },
+		strokeWidth = 1,
+	})
+	local x = math.max(0, (f.w - total) / 2) -- centered, like the Dock
+	for i, app in ipairs(dockBarApps) do
+		canvas:appendElements({
+			type = "text",
+			id = app.id,
+			text = app.label,
+			textFont = clockFont,
+			textSize = clockSize,
+			textAlignment = "center",
+			frame = { x = x, y = CLOCK_PAD_Y, w = widths[i], h = dockBarH - CLOCK_PAD_Y },
+			trackMouseUp = true,
+		})
+		x = x + widths[i]
+	end
+	canvas:mouseCallback(function(_, message, id)
+		if message == "mouseUp" and id then
+			hs.application.launchOrFocusByBundleID(id)
+		end
+	end)
+	dockBarCanvas, dockBarScreen = canvas, screen
+	dockBarColor()
+	canvas:show()
+end
+
+-- Height to leave free at the bottom of this screen (0 while the bar is hidden or elsewhere).
+local function dockBarReserve(screen)
+	if dockBarCanvas and dockBarScreen and screen:id() == dockBarScreen:id() then
+		return dockBarH
+	end
+	return 0
+end
+
+setDockBarMode = function(mode)
+	dockBarMode = mode
+	hs.settings.set("dockBarMode", mode)
+	dockBarBuild()
+	hs.alert.show("Dock bar " .. mode .. (mode == "auto" and (dockBarCanvas and " (shown)" or " (hidden)") or ""), 1)
+end
+
+dockBarLoadApps()
+-- Globals, so the watchers aren't garbage-collected.
+---@diagnostic disable-next-line: lowercase-global
+dockBarAppWatcher = hs.application.watcher.new(function(_, event)
+	local e = hs.application.watcher
+	if event == e.launched or event == e.terminated or event == e.activated then
+		dockBarColor()
+	end
+end):start()
+---@diagnostic disable-next-line: lowercase-global
+dockBarScreenWatcher = hs.screen.watcher.new(dockBarBuild):start()
+dockBarBuild()
+
 --- Window Management ---
 -- lmr
 -- halves: left half: o; middle half: e/t; right half: n
@@ -2436,6 +2611,7 @@ local function moveAndResize(xRatio, yRatio, wRatio, hRatio)
 	local f = win:frame()
 	local screen = win:screen()
 	local max = screen:frame()
+	max.h = max.h - dockBarReserve(screen)
 	f.x = max.x + (max.w * xRatio)
 	f.y = max.y + (max.h * yRatio)
 	f.w = max.w * wRatio
