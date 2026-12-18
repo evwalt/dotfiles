@@ -943,7 +943,7 @@ local commandItems = {
 			modes.setLayout(hs.keycodes.currentLayout() == "Dvorak" and "U.S." or "Dvorak")
 		end,
 		status = function()
-			return hs.keycodes.currentLayout() == "Dvorak" and "dvorak" or "qwerty"
+			return hs.keycodes.currentLayout() == "Dvorak" and "Dvorak" or "QWERTY"
 		end,
 	},
 	{
