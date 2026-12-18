@@ -354,6 +354,7 @@ local clockFont, clockSize = ".AppleSystemUIFont", 15
 local CLOCK_PAD_X, CLOCK_PAD_Y, CLOCK_INSET = 8, 3, 0
 local clockCanvas, clockTimer
 local updateCt -- the ct slot left of the clock; defined with command mode below
+local updateBatt -- the battery panel between the clock and the ct slots; defined below the clock
 local toggleCt -- show/hide that slot (the timer and alarm keep running)
 
 local function clockText()
@@ -373,6 +374,7 @@ local function updateClock()
 	end
 	clockCanvas:frame(clockFrame())
 	clockCanvas[2].text = clockText()
+	updateBatt()
 	if updateCt then
 		updateCt()
 	end
@@ -428,6 +430,7 @@ local function setClock(on)
 	elseif not on then
 		stopClock()
 	end
+	updateBatt()
 	if updateCt then
 		updateCt()
 	end
@@ -444,6 +447,104 @@ local function toggleClockDate()
 	hs.settings.set("clockDate", clockDate)
 	updateClock()
 end
+
+--- Battery ---
+-- Charge percent in a clock-styled panel just left of the clock (in the clock's corner when the
+-- clock is off), with the ct slots to its left. A bolt means on AC power. On battery, the text turns
+-- yellow at BATT_WARN% or below and red at BATT_CRIT% or below. Hidden on a Mac with no battery.
+-- On/off is the batt command in command mode; state persists via hs.settings (default: on).
+local battOn = hs.settings.get("battOn")
+if battOn == nil then
+	battOn = true
+end
+local BATT_WARN, BATT_CRIT = 20, 10
+local BATT_COLORS = {
+	normal = { hex = "#c0c6d6", alpha = 0.95 }, -- the clock's text
+	warn = { hex = "#dbbd84", alpha = 0.95 }, -- palette yellow
+	crit = { hex = "#e08592", alpha = 0.95 }, -- palette red
+}
+local battCanvas, battWatcher
+
+local function battDelete()
+	if battCanvas then
+		battCanvas:delete()
+		battCanvas = nil
+	end
+end
+
+-- Text and color key, or nil with no battery.
+local function battReading()
+	local pct = hs.battery.percentage()
+	if not pct then
+		return nil
+	end
+	pct = math.floor(pct + 0.5)
+	local onAC = hs.battery.powerSource() == "AC Power"
+	local level = "normal"
+	if not onAC and pct <= BATT_CRIT then
+		level = "crit"
+	elseif not onAC and pct <= BATT_WARN then
+		level = "warn"
+	end
+	return (onAC and "⚡\u{FE0E}" or "") .. pct .. "%", level
+end
+
+updateBatt = function()
+	local text, level = nil, nil
+	if battOn then
+		text, level = battReading()
+	end
+	if not text then
+		battDelete()
+		return
+	end
+	local style = { font = clockFont, size = clockSize }
+	local w = math.ceil(hs.drawing.getTextDrawingSize(text, style).w) + 2 * CLOCK_PAD_X
+	-- Height from digits alone, so the bolt's fallback font can't make it taller than the clock.
+	local h = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
+	local right, y
+	if clockCanvas then
+		local c = clockCanvas:frame()
+		right, y = c.x, c.y -- flush, like the ct slots
+	else
+		local f = hs.screen.mainScreen():frame()
+		right, y = f.x + f.w - CLOCK_INSET, f.y + CLOCK_INSET
+	end
+	local frame = { x = right - w, y = y, w = w, h = h }
+	if not battCanvas then
+		battCanvas = newOverlay(frame)
+		battCanvas:show()
+	end
+	battCanvas:frame(frame)
+	battCanvas[2].text = text
+	battCanvas[2].textColor = BATT_COLORS[level]
+end
+
+-- With the clock on, its 1 s tick also refreshes the panel; the watcher covers the clock being off.
+local function battRefresh()
+	updateBatt()
+	if updateCt then
+		updateCt()
+	end
+end
+
+local function setBatt(on)
+	battOn = on
+	hs.settings.set("battOn", on)
+	if on and not battWatcher then
+		battWatcher = hs.battery.watcher.new(battRefresh):start()
+	elseif not on and battWatcher then
+		battWatcher:stop()
+		battWatcher = nil
+	end
+	battRefresh()
+end
+
+local function toggleBatt()
+	setBatt(not battOn)
+end
+
+setBatt(battOn)
 
 if clockOn then
 	startClock()
@@ -695,6 +796,14 @@ local commandItems = {
 		toggleClockDate,
 		status = function()
 			return clockDate and "shown" or "hidden"
+		end,
+	},
+	{
+		nil,
+		"Toggle Battery",
+		toggleBatt,
+		status = function()
+			return battOn and "shown" or "hidden"
 		end,
 	},
 	{
@@ -1735,8 +1844,10 @@ end
 updateCt = function()
 	local now, anyEnded = os.time(), false
 	local right, y
-	if clockCanvas then
-		local c = clockCanvas:frame()
+	updateBatt() -- with the clock off, this tick keeps the panel on the current screen
+	local left = battCanvas or clockCanvas -- the panel the ct slots sit beside
+	if left then
+		local c = left:frame()
 		right, y = c.x - CT_GAP, c.y
 	else
 		local f = hs.screen.mainScreen():frame()
