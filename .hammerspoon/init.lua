@@ -2302,7 +2302,10 @@ local function cmdList(line, showAll)
 			return a.score > b.score
 		elseif a.start ~= b.start then -- ct: ct before q ct
 			return a.start < b.start
-		elseif a.length ~= b.length then -- clock: Toggle Clock before Toggle Clock Date
+		end
+		-- clock: Toggle Clock before Toggle Clock Date; otherwise list order (alphabetical here)
+		local la, lb = (a.row.name or a.row.label), (b.row.name or b.row.label)
+		if a.length ~= b.length and (la:sub(1, #lb) == lb or lb:sub(1, #la) == la) then
 			return a.length < b.length
 		end
 		return a.row.order < b.row.order
