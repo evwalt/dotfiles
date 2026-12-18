@@ -2243,9 +2243,20 @@ for _, entry in ipairs(searchEntries) do
 	local first = entry.words:match("^%S+")
 	assert(entry.name or not commands[first] or entry.words:find(" "), "label shadows a command: " .. entry.label)
 end
+local cmd = { text = {}, cursor = 0, killed = "", error = nil, selected = 1, top = 1 }
+-- List order: "name" (alphabetical by label, across groups) or "group" (search's order). C-s
+-- switches it; the choice is kept in hs.settings.
+cmd.sort = hs.settings.get("cmdSort") == "group" and "group" or "name"
+local function cmdByName(a, b) -- label order, then list order
+	local la, lb = (a.row.name or a.row.label):lower(), (b.row.name or b.row.label):lower()
+	if la ~= lb then
+		return la < lb
+	end
+	return a.row.order < b.row.order
+end
 -- The entries a line lists under the prompt: search's entries (see addSearchEntry), as
 -- { row, positions, exact }, and how to read them:
---   "all"    Tab on an empty line: every entry under its group header, exactly as search lists them
+--   "all"    Tab on an empty line: every entry, by name or (cmd.sort) under group headers as in search
 --   "match"  the line fuzzy-matched like search (fuzzyMatch, smartcase): each space-separated word
 --            on its own, anywhere and in any order, scores added (clock, tog gr, date clock).
 --            A named command matches on its name (ct, q ct), not its usage. Best first: the
@@ -2267,6 +2278,9 @@ local function cmdList(line, showAll)
 		if showAll then
 			for _, row in ipairs(searchEntries) do
 				table.insert(list, { row = row, positions = {} })
+			end
+			if cmd.sort == "name" then
+				table.sort(list, cmdByName)
 			end
 		end
 		return list, "all"
@@ -2303,10 +2317,13 @@ local function cmdList(line, showAll)
 		elseif a.start ~= b.start then -- ct: ct before q ct
 			return a.start < b.start
 		end
-		-- clock: Toggle Clock before Toggle Clock Date; otherwise list order (alphabetical here)
+		-- clock: Toggle Clock before Toggle Clock Date; otherwise by name or list order (cmd.sort)
 		local la, lb = (a.row.name or a.row.label), (b.row.name or b.row.label)
 		if a.length ~= b.length and (la:sub(1, #lb) == lb or lb:sub(1, #la) == la) then
 			return a.length < b.length
+		end
+		if cmd.sort == "name" then
+			return cmdByName(a, b)
 		end
 		return a.row.order < b.row.order
 	end)
@@ -2339,7 +2356,6 @@ local function cmdResolve(line, selected, showAll)
 	return (pick.exact and row.direct or row.run), row.words
 end
 
-local cmd = { text = {}, cursor = 0, killed = "", error = nil, selected = 1, top = 1 }
 local CMD_HISTORY_MAX = 100
 local cmdHistory = hs.settings.get("cmdHistory") or {} -- oldest first
 local cmdHistoryPos, cmdDraft -- index into cmdHistory while browsing (nil = the line being typed)
@@ -2404,11 +2420,12 @@ local function cmdRender()
 		cmd.top = math.max(cmd.top, cmd.selected - max + 1)
 		local last = math.min(#list, cmd.top + max - 1)
 		local group
+		local headers = kind == "all" and cmd.sort == "group"
 		for i = cmd.top, last do
 			local row = list[i].row
-			if i == cmd.top or (kind == "all" and row.group ~= group) then
+			if i == cmd.top or (headers and row.group ~= group) then
 				table.insert(lines, "")
-				if kind == "all" then -- a header above each group, like search
+				if headers then -- a header above each group, like search
 					group = row.group
 					table.insert(lines, group)
 				end
@@ -2422,8 +2439,9 @@ local function cmdRender()
 				table.insert(highlights, { #lines, 2 + keysWidth + 2 + pos })
 			end
 		end
-		if #list > max then
-			table.insert(lines, string.format("%d-%d of %d", cmd.top, last, #list))
+		if #list > 0 and kind ~= "usage" then -- position (when it scrolls) and the sort, C-s to switch
+			local position = #list > max and string.format("%d-%d of %d  ", cmd.top, last, #list) or ""
+			table.insert(lines, position .. "sort: " .. cmd.sort .. " (C-s)")
 			positionLine = #lines
 		end
 	end
@@ -2494,6 +2512,11 @@ cmdTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 			cmdRender()
 		end
 	elseif listNav(cmd, #list, cmd.page or 1, event, key, flags) then
+		cmdRender()
+	elseif ctrlOnly and key == "s" then -- switch the list order: by name or by group
+		cmd.sort = cmd.sort == "name" and "group" or "name"
+		hs.settings.set("cmdSort", cmd.sort)
+		cmd.selected, cmd.top = 1, 1
 		cmdRender()
 	elseif key == "tab" and not (flags.cmd or flags.ctrl or flags.alt) then -- list every command
 		cmd.showAll, cmd.selected, cmd.top, cmd.error = true, 1, 1, nil
