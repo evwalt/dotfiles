@@ -2558,8 +2558,10 @@ if hs.settings.get("shelfMode") then -- the shelf's old name; remove after a rel
 end
 local shelfMode = hs.settings.get("shelfMode") or "auto"
 local shelfCanvas, shelfScreen, shelfH
-local SHELF_SIZE = 14.5 -- Alacritty's font size (~/.config/alacritty/alacritty.toml)
-local SHELF_PAD_Y = 1 -- tighter than the clock's, to keep the strip thin
+-- 13pt text with no padding makes a 16pt strip, which leaves the built-in screen 884pt: exactly
+-- 52 rows of Alacritty's 17pt cells at its 14.5 font size (20pt fit only 51, leaving 13pt blank).
+local SHELF_SIZE = 13
+local SHELF_PAD_Y = 0
 local SHELF_SKIP = { -- by bundle ID
 	["com.superultra.Homerow"] = true,
 	["com.apple.finder"] = true, -- always running; never on the shelf
