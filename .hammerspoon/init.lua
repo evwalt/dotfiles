@@ -2501,6 +2501,9 @@ local SHELF_SKIP = { -- by bundle ID
 	["com.apple.finder"] = true, -- always running; never on the shelf
 }
 local SHELF_WHEN_RUNNING = {
+	["com.apple.reminders"] = true,
+	["com.apple.MobileSMS"] = true, -- Messages
+	["com.apple.systempreferences"] = true, -- System Settings
 	["com.apple.Notes"] = true,
 	["net.sourceforge.skim-app.skim"] = true,
 	["com.spotify.client"] = true,
