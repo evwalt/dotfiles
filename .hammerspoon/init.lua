@@ -351,8 +351,11 @@ local clockSecs = hs.settings.get("clockSecs") or false
 local clockDate = hs.settings.get("clockDate") or false
 -- macOS system font (San Francisco) at roughly menu bar size; its digits are fixed-width.
 local clockFont, clockSize = ".AppleSystemUIFont", 15
-local CLOCK_PAD_X, CLOCK_PAD_Y, CLOCK_INSET = 8, 3, 0
-local clockCanvas, clockTimer
+-- The clock, battery and ct slots share one rounded bar: PAD on every outer side, a space between.
+local CLOCK_PAD_X, CLOCK_PAD_Y, CLOCK_INSET = 3, 3, 0
+local SEG_GAP = math.ceil(hs.drawing.getTextDrawingSize(" ", { font = clockFont, size = clockSize }).w)
+local clockCanvas, clockTimer, barCanvas, battCanvas
+local ctCanvases = {} -- the ct slot canvases, keyed by timer table; runtime only
 local updateCt -- the ct slot left of the clock; defined with command mode below
 local updateBatt -- the battery panel between the clock and the ct slots; defined below the clock
 local setShelfMode -- "shown", "hidden" or "auto"; defined with window management below
@@ -365,8 +368,50 @@ end
 local function clockFrame()
 	local f = hs.screen.mainScreen():frame() -- excludes the menu bar
 	local size = hs.drawing.getTextDrawingSize(clockText(), { font = clockFont, size = clockSize })
-	local w, h = math.ceil(size.w) + 2 * CLOCK_PAD_X, math.ceil(size.h) + 2 * CLOCK_PAD_Y
-	return { x = f.x + f.w - w - CLOCK_INSET, y = f.y + CLOCK_INSET, w = w, h = h }
+	local w, h = math.ceil(size.w), math.ceil(size.h) + 2 * CLOCK_PAD_Y
+	return { x = f.x + f.w - CLOCK_INSET - CLOCK_PAD_X - w, y = f.y + CLOCK_INSET, w = w, h = h }
+end
+
+-- The shared background behind every visible segment, one level below their text.
+local function updateBar()
+	local segs = {}
+	for _, c in pairs({ clockCanvas or false, battCanvas or false }) do
+		if c then
+			table.insert(segs, c)
+		end
+	end
+	for _, c in pairs(ctCanvases) do
+		table.insert(segs, c)
+	end
+	if #segs == 0 then
+		if barCanvas then
+			barCanvas:delete()
+			barCanvas = nil
+		end
+		return
+	end
+	local x1, x2, y, h = math.huge, -math.huge, nil, 0
+	for _, c in ipairs(segs) do
+		local fr = c:frame()
+		x1, x2 = math.min(x1, fr.x), math.max(x2, fr.x + fr.w)
+		y, h = fr.y, math.max(h, fr.h)
+	end
+	local frame = { x = x1 - CLOCK_PAD_X, y = y, w = x2 - x1 + 2 * CLOCK_PAD_X, h = h }
+	if not barCanvas then
+		barCanvas = hs.canvas.new(frame)
+		barCanvas:level(hs.canvas.windowLevels.overlay)
+		barCanvas:behavior({ "canJoinAllSpaces", "stationary" })
+		barCanvas:appendElements({
+			type = "rectangle",
+			action = "strokeAndFill",
+			fillColor = { hex = "#0c0c16", alpha = 0.65 },
+			strokeColor = { hex = "#c0c6d6", alpha = 0.15 },
+			strokeWidth = 1,
+			roundedRectRadii = { xRadius = 8, yRadius = 8 },
+		})
+		barCanvas:show()
+	end
+	barCanvas:frame(frame)
 end
 
 local function updateClock()
@@ -379,20 +424,18 @@ local function updateClock()
 	if updateCt then
 		updateCt()
 	end
+	updateBar()
 end
 
--- Clock-styled overlay panel: [1] background, [2] text. Also used by the ct slot.
+-- Clock-styled segment: [1] unused placeholder, [2] text. The shared bar canvas draws the
+-- background one level below. Also used by the battery and ct slots.
 local function newOverlay(frame)
 	local canvas = hs.canvas.new(frame)
-	canvas:level(hs.canvas.windowLevels.overlay)
+	canvas:level(hs.canvas.windowLevels.overlay + 1)
 	canvas:behavior({ "canJoinAllSpaces", "stationary" })
 	canvas:appendElements({
 		type = "rectangle",
-		action = "strokeAndFill",
-		fillColor = { hex = "#0c0c16", alpha = 0.65 },
-		strokeColor = { hex = "#c0c6d6", alpha = 0.15 },
-		strokeWidth = 1,
-		roundedRectRadii = { xRadius = 8, yRadius = 8 },
+		action = "skip",
 	}, {
 		type = "text",
 		text = "",
@@ -421,6 +464,7 @@ local function stopClock()
 		clockCanvas:delete()
 		clockCanvas = nil
 	end
+	updateBar()
 end
 
 local function setClock(on)
@@ -464,13 +508,14 @@ local BATT_COLORS = {
 	warn = { hex = "#dbbd84", alpha = 0.95 }, -- palette yellow
 	crit = { hex = "#e08592", alpha = 0.95 }, -- palette red
 }
-local battCanvas, battWatcher
+local battWatcher
 
 local function battDelete()
 	if battCanvas then
 		battCanvas:delete()
 		battCanvas = nil
 	end
+	updateBar()
 end
 
 -- Text and color key, or nil with no battery.
@@ -500,16 +545,16 @@ updateBatt = function()
 		return
 	end
 	local style = { font = clockFont, size = clockSize }
-	local w = math.ceil(hs.drawing.getTextDrawingSize(text, style).w) + 2 * CLOCK_PAD_X
+	local w = math.ceil(hs.drawing.getTextDrawingSize(text, style).w)
 	-- Height from digits alone, so the bolt's fallback font can't make it taller than the clock.
 	local h = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
 	local right, y
 	if clockCanvas then
 		local c = clockCanvas:frame()
-		right, y = c.x, c.y -- flush, like the ct slots
+		right, y = c.x - SEG_GAP, c.y
 	else
 		local f = hs.screen.mainScreen():frame()
-		right, y = f.x + f.w - CLOCK_INSET, f.y + CLOCK_INSET
+		right, y = f.x + f.w - CLOCK_INSET - CLOCK_PAD_X, f.y + CLOCK_INSET
 	end
 	local frame = { x = right - w, y = y, w = w, h = h }
 	if not battCanvas then
@@ -519,6 +564,7 @@ updateBatt = function()
 	battCanvas:frame(frame)
 	battCanvas[2].text = text
 	battCanvas[2].textColor = BATT_COLORS[level]
+	updateBar()
 end
 
 -- With the clock on, its 1 s tick also refreshes the panel; the watcher covers the clock being off.
@@ -1837,7 +1883,7 @@ end
 -- end message replaces it and Hero repeats until it is dismissed. Bare q ct dismisses every ended
 -- timer; with none ended, it cancels the only timer, and with several it asks for all, n or a label.
 -- Quote multi-word values: ct 30m -m "Deep work". Timers persist via hs.settings across reloads.
-local CT_GAP = 0 -- px between ct slots and the clock: flush, separate panels
+local CT_GAP = SEG_GAP -- px between ct slots and the panel to their right: one space
 local cts = hs.settings.get("cts") or {} -- { { endTime, label, endMsg }, ... } sorted by endTime
 if hs.settings.get("ct") then -- migrate the single-timer setting
 	table.insert(cts, hs.settings.get("ct"))
@@ -1848,7 +1894,7 @@ table.sort(cts, function(a, b)
 	return a.endTime < b.endTime
 end)
 local ctHidden = hs.settings.get("ctHidden") or false -- display only; the alarm still rings
-local ctCanvases, ctWidths = {}, {} -- keyed by timer table; runtime only
+local ctWidths = {} -- keyed by timer table; runtime only
 local ctTimer, ctAlarm
 local ctSound = hs.sound.getByFile("/System/Library/Sounds/Hero.aiff")
 
@@ -1866,7 +1912,7 @@ end
 -- as digits and the h: field drop away. At zero it fits the end message.
 local function ctSize(t, text, ended)
 	local size = hs.drawing.getTextDrawingSize(text, { font = clockFont, size = clockSize })
-	local w, h = math.ceil(size.w) + 2 * CLOCK_PAD_X, math.ceil(size.h) + 2 * CLOCK_PAD_Y
+	local w, h = math.ceil(size.w), math.ceil(size.h) + 2 * CLOCK_PAD_Y
 	if not ended then
 		ctWidths[t] = math.max(ctWidths[t] or 0, w)
 		w = ctWidths[t]
@@ -1899,6 +1945,7 @@ local function ctDeleteCanvas(t)
 		ctCanvases[t]:delete()
 		ctCanvases[t] = nil
 	end
+	updateBar()
 end
 
 -- Recomputed from the wall clock each tick, so it stays right across sleep.
@@ -1912,7 +1959,7 @@ updateCt = function()
 		right, y = c.x - CT_GAP, c.y
 	else
 		local f = hs.screen.mainScreen():frame()
-		right, y = f.x + f.w - CLOCK_INSET, f.y + CLOCK_INSET
+		right, y = f.x + f.w - CLOCK_INSET - CLOCK_PAD_X, f.y + CLOCK_INSET
 	end
 	for _, t in ipairs(cts) do
 		local text, ended = ctText(t, now), t.endTime <= now
@@ -1927,7 +1974,7 @@ updateCt = function()
 			if not canvas then
 				canvas = newOverlay(frame)
 				canvas[2].textAlignment = "left" -- digits drop away on the right, not both sides
-				canvas[2].frame = { x = CLOCK_PAD_X, y = CLOCK_PAD_Y, w = "100%", h = "100%" }
+				canvas[2].frame = { x = 0, y = CLOCK_PAD_Y, w = "100%", h = "100%" }
 				canvas:show()
 				ctCanvases[t] = canvas
 			end
@@ -1935,6 +1982,7 @@ updateCt = function()
 			canvas[2].text = text
 		end
 	end
+	updateBar()
 	if anyEnded then
 		ctStartAlarm()
 	elseif ctAlarm then
