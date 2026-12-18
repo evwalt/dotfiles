@@ -1614,6 +1614,14 @@ local function vimNormal(state, event, key, flags)
 	local t, c = state.text, state.cursor
 	local ch = event:getCharacters() -- shifted chars ($, ^, A) as typed
 	local printable = ch ~= "" and not ch:find("%c")
+	-- A count (2x, 3w, 2cl, d2w, 2dw) gathers in state.count; one typed before d or c moves to
+	-- state.opCount, and the two multiply. A leading 0 is the motion.
+	if not vimAwaitsChar(state) and ch:find("^%d$") and (ch ~= "0" or state.count) then
+		state.count = math.min(999, (state.count or 0) * 10 + tonumber(ch))
+		return "cursor"
+	end
+	local n = (state.count or 1) * (state.opCount or 1)
+	state.count, state.opCount = nil, nil
 	local function remove(from, to, keep)
 		if keep and to > from then
 			state.killed = table.concat(t, "", from + 1, to)
@@ -1645,16 +1653,41 @@ local function vimNormal(state, event, key, flags)
 		end
 		return "text"
 	end
-	local function motion(m) -- target and the motion it stands for (; and , resolve to a find)
+	local function motion(m) -- target and the motion it stands for (; and , resolve to a find), n times
+		local kind, x, again = m, nil, false
 		if m == ";" or m == "," then
 			local last = state.lastFind
 			if not last then
 				return nil
 			end
-			local kind = m == "," and FIND_REVERSE[last[1]] or last[1]
-			return vimFind(t, c, kind, last[2], true), kind
+			kind, x, again = m == "," and FIND_REVERSE[last[1]] or last[1], last[2], true
 		end
-		return vimMotion(t, c, m), m
+		local at = c
+		for i = 1, n do
+			local target
+			if x then
+				target = vimFind(t, at, kind, x, again or i > 1)
+			else
+				target = vimMotion(t, at, m)
+			end
+			if not target then
+				return i > 1 and at or nil, kind
+			end
+			at = target
+		end
+		return at, kind
+	end
+	local function find(kind, x) -- f F t T x, n times
+		state.lastFind = { kind, x }
+		local at
+		for i = 1, n do
+			local target = vimFind(t, at or c, kind, x, i > 1)
+			if not target then
+				return at
+			end
+			at = target
+		end
+		return at
 	end
 	local op = state.pending
 	state.pending = nil
@@ -1662,15 +1695,17 @@ local function vimNormal(state, event, key, flags)
 		op = nil
 	end
 	if op == "r" then
-		if printable and c < #t then
-			t[c + 1] = ch
+		if printable and c + n <= #t then -- 3rx: three chars, as in vim
+			for i = c + 1, c + n do
+				t[i] = ch
+			end
+			state.cursor = c + n - 1
 			return "text"
 		end
 		return "cursor"
 	elseif op and FIND_REVERSE[op] then -- f F t T
 		if printable then
-			state.lastFind = { op, ch }
-			state.cursor = vimFind(t, c, op, ch) or c
+			state.cursor = find(op, ch) or c
 		end
 		return "cursor"
 	elseif op and #op == 2 then -- df, ct, di, ca and so on
@@ -1678,8 +1713,7 @@ local function vimNormal(state, event, key, flags)
 		if not printable then
 			return "cursor"
 		elseif FIND_REVERSE[sub] then
-			state.lastFind = { sub, ch }
-			local target = vimFind(t, c, sub, ch)
+			local target = find(sub, ch)
 			if not target then
 				return "cursor"
 			end
@@ -1695,7 +1729,7 @@ local function vimNormal(state, event, key, flags)
 		if ch == op then -- dd, cc: the whole line
 			return operate(op, 0, #t)
 		elseif FIND_REVERSE[ch] or ch == "i" or ch == "a" then
-			state.pending = op .. ch
+			state.pending, state.opCount = op .. ch, n > 1 and n or nil -- the count waits for the char
 			return "cursor"
 		end
 		local m = ch
@@ -1718,7 +1752,7 @@ local function vimNormal(state, event, key, flags)
 		vimClamp(state)
 		return "cursor"
 	elseif ch == "d" or ch == "c" or ch == "r" or FIND_REVERSE[ch] then
-		state.pending = ch
+		state.pending, state.opCount = ch, n > 1 and n or nil -- the count waits for the motion or char
 		return "cursor"
 	elseif ch == "i" then
 		return insertMode(c)
@@ -1729,11 +1763,11 @@ local function vimNormal(state, event, key, flags)
 	elseif ch == "A" then
 		return insertMode(#t)
 	elseif ch == "x" then
-		remove(c, math.min(#t, c + 1), true)
+		remove(c, math.min(#t, c + n), true)
 		vimClamp(state)
 		return "text"
 	elseif ch == "X" then
-		return c > 0 and remove(c - 1, c, true) or "cursor"
+		return c > 0 and remove(math.max(0, c - n), c, true) or "cursor"
 	elseif ch == "D" then
 		remove(c, #t, true)
 		vimClamp(state)
@@ -1743,24 +1777,27 @@ local function vimNormal(state, event, key, flags)
 		insertMode(c)
 		return "text"
 	elseif ch == "s" then
-		remove(c, math.min(#t, c + 1), true)
+		remove(c, math.min(#t, c + n), true)
 		insertMode(c)
 		return "text"
 	elseif ch == "S" then
 		remove(0, #t, true)
 		insertMode(0)
 		return "text"
-	elseif ch == "p" then
-		return put(math.min(#t, c + 1))
-	elseif ch == "P" then
-		return put(c)
+	elseif ch == "p" or ch == "P" then
+		state.killed = string.rep(state.killed, n) -- 3p: three copies; the register keeps one
+		local killed = state.killed
+		local result = put(ch == "p" and math.min(#t, c + 1) or c)
+		state.killed = killed:sub(1, #killed // n)
+		return result
 	elseif ch == "~" then
 		if c >= #t then
 			return "cursor"
 		end
-		local x = t[c + 1]
-		t[c + 1] = x:upper() == x and x:lower() or x:upper()
-		state.cursor = c + 1
+		for i = c + 1, math.min(#t, c + n) do
+			t[i] = t[i]:upper() == t[i] and t[i]:lower() or t[i]:upper()
+		end
+		state.cursor = math.min(#t, c + n)
 		vimClamp(state)
 		return "text"
 	end
@@ -1799,6 +1836,7 @@ local function listNav(state, count, page, event, key, flags)
 		return false
 	end
 	state.selected = math.max(1, math.min(count, to))
+	state.count, state.opCount = nil, nil -- list keys take no count
 	return true
 end
 -- Esc, q and C-c for both prompts: "close", "mode" (went to normal) or nil if none of them. Esc
@@ -1807,8 +1845,8 @@ end
 local function vimEscape(state, key, flags)
 	local ctrlOnly = flags.ctrl and not (flags.cmd or flags.alt)
 	local plain = not (flags.cmd or flags.ctrl or flags.alt or flags.shift)
-	if state.mode == "normal" and key == "escape" and state.pending then -- cancel d, r, f and so on
-		state.pending = nil
+	if state.mode == "normal" and key == "escape" and (state.pending or state.count) then -- cancel d, r, 3, …
+		state.pending, state.count, state.opCount = nil, nil, nil
 		return "mode"
 	end
 	local qClose = plain and key == "q" and not vimAwaitsChar(state)
@@ -1846,6 +1884,7 @@ local function vimEdit(state, event, key, flags)
 	local ctrlOnly = flags.ctrl and not (flags.cmd or flags.alt)
 	local undo = plain and event:getCharacters() == "u"
 	if not state.pending and (undo or (ctrlOnly and key == "r")) then
+		state.count = nil
 		local from, to = state.undo, state.redo
 		if not undo then
 			from, to = to, from
@@ -1915,6 +1954,7 @@ searchTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 		searchFilter()
 		searchRender()
 	elseif move then
+		search.count = nil -- j/k take no count
 		if #search.matches > 0 then -- wraps past either end
 			search.selected = (search.selected - 1 + move) % #search.matches + 1
 		end
@@ -2527,6 +2567,7 @@ cmdTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 	elseif escape then
 		cmdRender()
 	elseif (older or newer) and #list > 0 then -- wraps past either end
+		cmd.count = nil -- j/k take no count
 		cmd.selected = (cmd.selected - 1 + (newer and 1 or -1)) % #list + 1
 		cmdRender()
 	elseif older or newer then
