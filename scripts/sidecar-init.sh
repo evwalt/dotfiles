@@ -12,6 +12,7 @@ for i in {1..100}; do
 done
 [[ -z $pane ]] && exit 1
 sleep 1  # let the sidecar finish placing it
+$t resize-pane -t $pane -x 50%  # open at half width (the sidecar's default is 30%)
 
 left=$($t list-panes -t $pane -F '#{pane_id} #{@sidecar}' | awk '$2!=1{print $1; exit}')
 [[ -n $left ]] && $t select-pane -t $left

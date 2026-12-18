@@ -5,7 +5,7 @@ Each column normally shows one pane; the rest wait in the `_slots` session.
 Right-column panes get `@sidecar`, so they keep the periwinkle border and the `s` marker.
 
 Start: `txss` (starts `tmuxinator start slots` with `TMUX_LAYOUT=slots`): ~/dev/job-search on the left, sidecar slot `o` on the
-right at 30% width (as in v1). Start Claude yourself.
+right at 50% width (as in v1). Start Claude yourself.
 
 ## Slots
 Mode keys come in Dvorak mirror pairs (same finger, other hand): `y` or `f` for slots,
