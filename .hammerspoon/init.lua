@@ -1497,7 +1497,7 @@ end
 local function vimMotion(t, c, m)
 	local n = #t
 	local cls = charClass
-	if m == "W" or m == "B" or m == "E" then
+	if m == "W" or m == "B" or m == "E" or m == "gE" then
 		cls, m = bigClass, m:lower()
 	end
 	if m == "h" or m == "left" then
@@ -1539,6 +1539,17 @@ local function vimMotion(t, c, m)
 			i = i - 1
 		end
 		while i > 1 and cls(t[i - 1]) == cls(t[i]) do
+			i = i - 1
+		end
+		return math.max(0, i - 1)
+	elseif m == "ge" then -- end of the previous word
+		local i = c + 1
+		local k = i <= n and cls(t[i])
+		while k and k ~= 0 and i > 1 and cls(t[i - 1]) == k do -- to the start of this word
+			i = i - 1
+		end
+		i = i - 1
+		while i >= 1 and cls(t[i]) == 0 do
 			i = i - 1
 		end
 		return math.max(0, i - 1)
@@ -1691,8 +1702,12 @@ local function vimNormal(state, event, key, flags)
 	end
 	local op = state.pending
 	state.pending = nil
-	if op == "g" then -- gg is listNav's; anything else after g starts fresh
+	if op == "g" then -- gg is listNav's; ge and gE move; anything else after g starts fresh
 		op = nil
+		if ch == "e" or ch == "E" then
+			state.cursor = motion("g" .. ch) or c
+			return "cursor"
+		end
 	end
 	if op == "r" then
 		if printable and c + n <= #t then -- 3rx: three chars, as in vim
@@ -1708,10 +1723,16 @@ local function vimNormal(state, event, key, flags)
 			state.cursor = find(op, ch) or c
 		end
 		return "cursor"
-	elseif op and #op == 2 then -- df, ct, di, ca and so on
+	elseif op and #op == 2 then -- df, ct, di, ca, dg and so on
 		local o, sub = op:sub(1, 1), op:sub(2)
 		if not printable then
 			return "cursor"
+		elseif sub == "g" then -- dge, cgE: back to the previous word's end, inclusive
+			local target = (ch == "e" or ch == "E") and motion("g" .. ch)
+			if not target then
+				return "cursor"
+			end
+			return operate(o, target, math.min(#t, c + 1))
 		elseif FIND_REVERSE[sub] then
 			local target = find(sub, ch)
 			if not target then
@@ -1728,7 +1749,7 @@ local function vimNormal(state, event, key, flags)
 	elseif op then -- d or c
 		if ch == op then -- dd, cc: the whole line
 			return operate(op, 0, #t)
-		elseif FIND_REVERSE[ch] or ch == "i" or ch == "a" then
+		elseif FIND_REVERSE[ch] or ch == "i" or ch == "a" or ch == "g" then
 			state.pending, state.opCount = op .. ch, n > 1 and n or nil -- the count waits for the char
 			return "cursor"
 		end
@@ -1751,7 +1772,7 @@ local function vimNormal(state, event, key, flags)
 		state.cursor = target
 		vimClamp(state)
 		return "cursor"
-	elseif ch == "d" or ch == "c" or ch == "r" or FIND_REVERSE[ch] then
+	elseif ch == "d" or ch == "c" or ch == "r" or ch == "g" or FIND_REVERSE[ch] then
 		state.pending, state.opCount = ch, n > 1 and n or nil -- the count waits for the motion or char
 		return "cursor"
 	elseif ch == "i" then
@@ -1814,6 +1835,7 @@ local function listNav(state, count, page, event, key, flags)
 	local afterG = state.pending == "g"
 	state.pending = nil
 	if count == 0 then
+		state.pending = afterG and "g" or nil -- ge, gE: vimNormal's
 		return false
 	end
 	local half, to = math.max(1, page // 2), nil
@@ -1833,6 +1855,7 @@ local function listNav(state, count, page, event, key, flags)
 		state.pending = "g"
 		return true
 	else
+		state.pending = afterG and "g" or nil -- ge, gE: vimNormal's
 		return false
 	end
 	state.selected = math.max(1, math.min(count, to))
