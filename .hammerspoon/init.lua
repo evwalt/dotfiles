@@ -1156,11 +1156,12 @@ local function styleChar(text, line, lineStart, column, style)
 	return text:setStyle(style, lineStart + from, lineStart + to)
 end
 local search = { query = "", text = {}, cursor = 0, killed = "", matches = {}, selected = 1, top = 1 }
--- List order in search and command mode: "name" (alphabetical by label, across groups) or "group"
--- (by group, alphabetical within each). C-s switches it in either; kept in hs.settings.
-search.sort = (hs.settings.get("listSort") or hs.settings.get("cmdSort")) == "group" and "group" or "name"
-function search.compare(a, b) -- two searchEntries
-	if search.sort == "group" and a.groupRank ~= b.groupRank then
+-- List order: "name" (alphabetical by label, across groups) or "group" (by group, alphabetical
+-- within each). Search and command mode each keep their own (search.sort, cmd.sort, defined with
+-- command mode), and C-s switches it in either; kept in hs.settings.
+search.sort = (hs.settings.get("searchSort") or hs.settings.get("listSort")) == "group" and "group" or "name"
+function search.compare(a, b, sort) -- two searchEntries, in the order `sort`
+	if sort == "group" and a.groupRank ~= b.groupRank then
 		return a.groupRank < b.groupRank
 	end
 	if (a.label == FREE_LABEL) ~= (b.label == FREE_LABEL) then -- free slots last
@@ -1172,10 +1173,9 @@ function search.compare(a, b) -- two searchEntries
 	end
 	return a.order < b.order
 end
-function search.toggleSort()
-	search.sort = search.sort == "name" and "group" or "name"
-	hs.settings.set("listSort", search.sort)
-	hs.settings.clear("cmdSort")
+function search.toggleSort(state, key) -- state: search or cmd; key: its hs.settings key
+	state.sort = state.sort == "name" and "group" or "name"
+	hs.settings.set(key, state.sort)
 end
 local promptLine -- the query line with its vim-mode cursor, defined with vimEdit below
 local searchTap, searchAlert
@@ -1257,7 +1257,7 @@ local function searchFilter()
 		end
 	end
 	table.sort(search.matches, function(a, b)
-		return search.compare(a.entry, b.entry)
+		return search.compare(a.entry, b.entry, search.sort)
 	end)
 	for i, match in ipairs(search.matches) do -- preselect the first best match
 		if not bestScore or match.score > bestScore then
@@ -1911,7 +1911,7 @@ searchTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 			hs.timer.doAfter(0, match.entry.run) -- outside the tap callback
 		end
 	elseif ctrlOnly and key == "s" then -- switch the list order: by name or by group
-		search.toggleSort()
+		search.toggleSort(search, "searchSort")
 		searchFilter()
 		searchRender()
 	elseif move then
@@ -2278,9 +2278,10 @@ for _, entry in ipairs(searchEntries) do
 	assert(entry.name or not commands[first] or entry.words:find(" "), "label shadows a command: " .. entry.label)
 end
 local cmd = { text = {}, cursor = 0, killed = "", error = nil, selected = 1, top = 1 }
+cmd.sort = (hs.settings.get("cmdSort") or hs.settings.get("listSort")) == "group" and "group" or "name"
 -- The entries a line lists under the prompt: search's entries (see addSearchEntry), as
 -- { row, positions, exact }, and how to read them:
---   "all"    Tab on an empty line: every entry, by name or under group headers (search.sort)
+--   "all"    Tab on an empty line: every entry, by name or under group headers (cmd.sort)
 --   "match"  the line fuzzy-matched like search (fuzzyMatch, smartcase): each space-separated word
 --            on its own, anywhere and in any order, scores added (clock, tog gr, date clock).
 --            A named command matches on its name (ct, q ct), not its usage. Best first: the
@@ -2304,7 +2305,7 @@ local function cmdList(line, showAll)
 				table.insert(list, { row = row, positions = {} })
 			end
 			table.sort(list, function(a, b)
-				return search.compare(a.row, b.row)
+				return search.compare(a.row, b.row, cmd.sort)
 			end)
 		end
 		return list, "all"
@@ -2341,12 +2342,12 @@ local function cmdList(line, showAll)
 		elseif a.start ~= b.start then -- ct: ct before q ct
 			return a.start < b.start
 		end
-		-- clock: Toggle Clock before Toggle Clock Date; otherwise the list order (search.sort)
+		-- clock: Toggle Clock before Toggle Clock Date; otherwise the list order (cmd.sort)
 		local la, lb = (a.row.name or a.row.label), (b.row.name or b.row.label)
 		if a.length ~= b.length and (la:sub(1, #lb) == lb or lb:sub(1, #la) == la) then
 			return a.length < b.length
 		end
-		return search.compare(a.row, b.row)
+		return search.compare(a.row, b.row, cmd.sort)
 	end)
 	return list, "match"
 end
@@ -2441,7 +2442,7 @@ local function cmdRender()
 		cmd.top = math.max(cmd.top, cmd.selected - max + 1)
 		local last = math.min(#list, cmd.top + max - 1)
 		local group
-		local headers = kind == "all" and search.sort == "group"
+		local headers = kind == "all" and cmd.sort == "group"
 		for i = cmd.top, last do
 			local row = list[i].row
 			if i == cmd.top or (headers and row.group ~= group) then
@@ -2462,7 +2463,7 @@ local function cmdRender()
 		end
 		if #list > 0 and kind ~= "usage" then -- position (when it scrolls) and the sort, C-s to switch
 			local position = #list > max and string.format("%d-%d of %d  ", cmd.top, last, #list) or ""
-			table.insert(lines, position .. "sort: " .. search.sort .. " (C-s)")
+			table.insert(lines, position .. "sort: " .. cmd.sort .. " (C-s)")
 			positionLine = #lines
 		end
 	end
@@ -2535,7 +2536,7 @@ cmdTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 	elseif listNav(cmd, #list, cmd.page or 1, event, key, flags) then
 		cmdRender()
 	elseif ctrlOnly and key == "s" then -- switch the list order: by name or by group
-		search.toggleSort()
+		search.toggleSort(cmd, "cmdSort")
 		cmd.selected, cmd.top = 1, 1
 		cmdRender()
 	elseif key == "tab" and not (flags.cmd or flags.ctrl or flags.alt) then -- list every command
