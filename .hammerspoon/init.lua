@@ -846,6 +846,42 @@ local function dockRevealDelay()
 	end
 	return dockDelayCache or nil
 end
+-- Sets the auto-hide delay, restarting the Dock (it flickers for about a second) only on a change.
+-- Modes and the Dock delay share one table: the main chunk is near Lua's 200-local limit.
+local modes = {
+	Laptop = { delay = 1, shelf = "shown" },
+	Desk = { delay = 0, shelf = "hidden" },
+}
+function modes.setDockDelay(delay, quiet)
+	if (dockRevealDelay() or 0) ~= delay then
+		dockDelayCache = delay -- the file lags the write, so trust this until reload
+		hs.task -- in the background: defaults is slow on the Dock's domain
+			.new("/bin/sh", nil, {
+				"-c",
+				"defaults write com.apple.dock autohide-delay -float " .. delay .. "; killall Dock",
+			})
+			:start()
+	end
+	if not quiet then
+		hs.alert.show("Dock delay " .. string.format("%g", delay) .. "s", 1)
+	end
+end
+-- Laptop mode (no external monitor): Dock delay 1 s and the shelf shown. Desk mode: delay 0, no shelf.
+function modes.current()
+	local delay, shelf = dockRevealDelay() or 0, hs.settings.get("shelfMode") == "hidden" and "hidden" or "shown"
+	for _, name in ipairs({ "Laptop", "Desk" }) do
+		local mode = modes[name]
+		if mode.delay == delay and mode.shelf == shelf then
+			return name
+		end
+	end
+	return "mixed"
+end
+function modes.set(name)
+	modes.setDockDelay(modes[name].delay, true)
+	setShelfMode(modes[name].shelf, true)
+	hs.alert.show(name .. " mode", 1)
+end
 local commandItems = {
 	{
 		nil,
@@ -865,42 +901,32 @@ local commandItems = {
 	},
 	{
 		nil,
-		"Shelf Show",
+		"Toggle Shelf",
 		function()
-			setShelfMode("shown")
+			setShelfMode(hs.settings.get("shelfMode") == "hidden" and "shown" or "hidden")
 		end,
 		status = function() -- the mode is defined further down; it is mirrored in settings
-			return hs.settings.get("shelfMode") == "hidden" and "now hidden" or "now shown"
+			return hs.settings.get("shelfMode") == "hidden" and "hidden" or "shown"
 		end,
 	},
 	{
 		nil,
-		"Shelf Hide",
+		"Toggle Desk/Laptop Mode", -- Desk: Dock delay 0, shelf hidden; Laptop: Dock delay 1 s, shelf shown
 		function()
-			setShelfMode("hidden")
+			modes.set(modes.current() == "Laptop" and "Desk" or "Laptop")
 		end,
 		status = function()
-			return hs.settings.get("shelfMode") == "hidden" and "now hidden" or "now shown"
+			return modes.current():lower()
 		end,
 	},
 	{
 		nil,
-		"Toggle Dock Reveal Delay", -- with Dock auto-hide on, the Dock waits this long under the mouse
+		"Toggle Dock Delay", -- with Dock auto-hide on, the Dock waits this long under the mouse
 		function()
-			local on = dockRevealDelay() ~= nil
-			dockDelayCache = on and false or 1 -- the file lags the write, so trust this until reload
-			hs.task -- in the background: defaults is slow on the Dock's domain
-				.new("/bin/sh", nil, {
-					"-c",
-					on and "defaults delete com.apple.dock autohide-delay; killall Dock"
-						or "defaults write com.apple.dock autohide-delay -float 1; killall Dock",
-				})
-				:start()
-			hs.alert.show("Dock reveal delay " .. (on and "off" or "1 s"), 1)
+			modes.setDockDelay((dockRevealDelay() or 0) == 1 and 0 or 1)
 		end,
 		status = function()
-			local delay = dockRevealDelay()
-			return delay and (string.format("%g", delay) .. " s") or "off"
+			return string.format("%g", dockRevealDelay() or 0) .. "s"
 		end,
 	},
 	{
@@ -2725,11 +2751,27 @@ local function shelfReserve(screen)
 	return 0
 end
 
-setShelfMode = function(mode)
+-- Windows that reach the bottom of the shelf's screen grow or shrink with it.
+setShelfMode = function(mode, quiet)
+	local screen = hs.screen.primaryScreen()
+	local bottom = screen:frame().y + screen:frame().h
+	local oldEdge = bottom - shelfReserve(screen)
 	shelfMode = mode
 	hs.settings.set("shelfMode", mode)
 	shelfBuild()
-	hs.alert.show("Shelf " .. mode, 1)
+	local newEdge = bottom - shelfReserve(screen)
+	if newEdge ~= oldEdge then
+		for _, win in ipairs(hs.window.visibleWindows()) do
+			local f = win:frame()
+			if win:isStandard() and win:screen() == screen and math.abs(f.y + f.h - oldEdge) <= 2 then
+				f.h = newEdge - f.y
+				win:setFrame(f, 0)
+			end
+		end
+	end
+	if not quiet then
+		hs.alert.show("Shelf " .. mode, 1)
+	end
 end
 
 shelfLoadApps()
@@ -2753,6 +2795,44 @@ end):start()
 ---@diagnostic disable-next-line: lowercase-global
 shelfScreenWatcher = hs.screen.watcher.new(shelfBuild):start()
 shelfBuild()
+
+do
+	-- Plugging in or unplugging a monitor offers Desk or Laptop mode (Y/N), never switching on its own.
+	-- Waits for the displays to settle, and asks only when the external count changed and the mode differs.
+	local function externalCount()
+		local n = 0
+		for _, screen in ipairs(hs.screen.allScreens()) do
+			if not screen:name():find("Built%-in") then
+				n = n + 1
+			end
+		end
+		return n
+	end
+	local lastExternal = externalCount()
+	local modeOffer = hs.timer.delayed.new(2, function()
+		local n = externalCount()
+		if (n > 0) == (lastExternal > 0) then
+			lastExternal = n
+			return
+		end
+		lastExternal = n
+		local name = n > 0 and "Desk" or "Laptop"
+		if modes.current() ~= name then
+			local what = name == "Desk" and "Dock delay 0, shelf hidden" or "Dock delay 1 s, shelf shown"
+			confirmPrompt(
+				name .. " Mode",
+				"Monitor " .. (n > 0 and "connected" or "disconnected") .. ". Switch to " .. name .. " mode?\n(" .. what .. ")",
+				function()
+					modes.set(name)
+				end
+			)()
+		end
+	end)
+	---@diagnostic disable-next-line: lowercase-global
+	modeScreenWatcher = hs.screen.watcher.new(function()
+		modeOffer:start()
+	end):start()
+end
 
 --- Window Management ---
 -- lmr
