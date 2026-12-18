@@ -852,15 +852,15 @@ local commandItems = {
 		"Toggle Dock Reveal Delay", -- with Dock auto-hide on, the Dock waits this long under the mouse
 		function()
 			local on = dockRevealDelay() ~= nil
-			dockDelayCache = on and false or 3 -- the file lags the write, so trust this until reload
+			dockDelayCache = on and false or 1 -- the file lags the write, so trust this until reload
 			hs.task -- in the background: defaults is slow on the Dock's domain
 				.new("/bin/sh", nil, {
 					"-c",
 					on and "defaults delete com.apple.dock autohide-delay; killall Dock"
-						or "defaults write com.apple.dock autohide-delay -float 3; killall Dock",
+						or "defaults write com.apple.dock autohide-delay -float 1; killall Dock",
 				})
 				:start()
-			hs.alert.show("Dock reveal delay " .. (on and "off" or "3 s"), 1)
+			hs.alert.show("Dock reveal delay " .. (on and "off" or "1 s"), 1)
 		end,
 		status = function()
 			local delay = dockRevealDelay()
