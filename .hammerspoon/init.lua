@@ -790,6 +790,16 @@ local namedCommands = {
 	{ name = "ct -t", label = "ct -t <HHMM|HHMMSS> [-m label] [-e msg]", fill = "ct -t " },
 	{ name = "q ct", label = "q ct [all | <n> | <label>]", fill = "q ct " },
 }
+-- The Dock's auto-hide delay in seconds, or nil when unset. Read from the plist file once (about 5
+-- ms; `defaults read` takes about 400 ms, which slowed opening command mode), then cached.
+local dockDelayCache -- nil: not read yet; false: unset
+local function dockRevealDelay()
+	if dockDelayCache == nil then
+		local prefs = hs.plist.read(os.getenv("HOME") .. "/Library/Preferences/com.apple.dock.plist")
+		dockDelayCache = prefs and prefs["autohide-delay"] or false
+	end
+	return dockDelayCache or nil
+end
 local commandItems = {
 	{
 		nil,
@@ -841,16 +851,20 @@ local commandItems = {
 		nil,
 		"Toggle Dock Reveal Delay", -- with Dock auto-hide on, the Dock waits this long under the mouse
 		function()
-			local on = hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null") ~= ""
-			hs.execute(
-				on and "defaults delete com.apple.dock autohide-delay; killall Dock"
-					or "defaults write com.apple.dock autohide-delay -float 3; killall Dock"
-			)
+			local on = dockRevealDelay() ~= nil
+			dockDelayCache = on and false or 3 -- the file lags the write, so trust this until reload
+			hs.task -- in the background: defaults is slow on the Dock's domain
+				.new("/bin/sh", nil, {
+					"-c",
+					on and "defaults delete com.apple.dock autohide-delay; killall Dock"
+						or "defaults write com.apple.dock autohide-delay -float 3; killall Dock",
+				})
+				:start()
 			hs.alert.show("Dock reveal delay " .. (on and "off" or "3 s"), 1)
 		end,
 		status = function()
-			local delay = hs.execute("defaults read com.apple.dock autohide-delay 2>/dev/null"):gsub("%s", "")
-			return delay ~= "" and (delay .. " s") or "off"
+			local delay = dockRevealDelay()
+			return delay and (string.format("%g", delay) .. " s") or "off"
 		end,
 	},
 	{
