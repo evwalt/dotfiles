@@ -355,7 +355,7 @@ local CLOCK_PAD_X, CLOCK_PAD_Y, CLOCK_INSET = 8, 3, 0
 local clockCanvas, clockTimer
 local updateCt -- the ct slot left of the clock; defined with command mode below
 local updateBatt -- the battery panel between the clock and the ct slots; defined below the clock
-local setDockBarMode -- "shown", "hidden" or "auto"; defined with window management below
+local setShelfMode -- "shown", "hidden" or "auto"; defined with window management below
 local toggleCt -- show/hide that slot (the timer and alarm keep running)
 
 local function clockText()
@@ -809,32 +809,32 @@ local commandItems = {
 	},
 	{
 		nil,
-		"Dock Bar Shown",
+		"Shelf Shown",
 		function()
-			setDockBarMode("shown")
+			setShelfMode("shown")
 		end,
 		status = function() -- the mode is defined further down; it is mirrored in settings
-			return "now " .. (hs.settings.get("dockBarMode") or "auto")
+			return "now " .. (hs.settings.get("shelfMode") or "auto")
 		end,
 	},
 	{
 		nil,
-		"Dock Bar Hidden",
+		"Shelf Hidden",
 		function()
-			setDockBarMode("hidden")
+			setShelfMode("hidden")
 		end,
 		status = function()
-			return "now " .. (hs.settings.get("dockBarMode") or "auto")
+			return "now " .. (hs.settings.get("shelfMode") or "auto")
 		end,
 	},
 	{
 		nil,
-		"Dock Bar Auto",
+		"Shelf Auto",
 		function()
-			setDockBarMode("auto")
+			setShelfMode("auto")
 		end,
 		status = function()
-			return "now " .. (hs.settings.get("dockBarMode") or "auto")
+			return "now " .. (hs.settings.get("shelfMode") or "auto")
 		end,
 	},
 	{
@@ -2421,7 +2421,7 @@ cmdTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 end)
 -- fill: text to start with, like "ct " from a named command in search.
 commandMode = function(fill)
-	if fill == nil and cmdTap:isEnabled() then -- opening it again (H-;, H-z, the dock bar) closes it
+	if fill == nil and cmdTap:isEnabled() then -- opening it again (H-;, H-z, the shelf) closes it
 		cmdClose()
 		return
 	end
@@ -2476,27 +2476,31 @@ firefoxShortcutTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, functi
 end)
 firefoxShortcutTap:start()
 
---- Dock Bar ---
--- The Dock's apps as text buttons in a clock-styled strip along the bottom of the primary screen,
--- read from the Dock's own settings at load. DOCK_SKIP apps never show; DOCK_WHEN_RUNNING apps show
--- in their Dock place only while running. A Command button for command mode follows, and then, as
--- in the Dock, running apps that aren't in it, in launch order. Click to open or focus an app.
--- Running apps are brighter and the front app is periwinkle. While the bar shows, moveAndResize
--- leaves its height free on that screen; while it's hidden, windows get the full height. Modes, set in command mode
--- and kept in hs.settings: shown, hidden, or auto (default: shown only when every display is
--- built in, i.e. the laptop is away from its monitor).
-local DOCK_COLORS = {
+--- Shelf ---
+-- The shelf: the Dock's apps as text buttons in a clock-styled strip along the bottom of the
+-- primary screen, read from the Dock's own settings at load. SHELF_SKIP apps never show;
+-- SHELF_WHEN_RUNNING apps show in their Dock place only while running. A Command button for
+-- command mode follows, and then, as in the Dock, running apps that aren't in it, in launch order.
+-- Click to open or focus an app. Running apps are brighter and the front app is periwinkle. While
+-- the shelf shows, moveAndResize leaves its height free on that screen; while it's hidden, windows
+-- get the full height. Modes, set in command mode and kept in hs.settings: shown, hidden, or auto
+-- (default: shown only when every display is built in, i.e. the laptop is away from its monitor).
+local SHELF_COLORS = {
 	idle = { hex = "#8a8fb0", alpha = 0.95 }, -- not running: Alacritty's bright black
 	running = { hex = "#c0c6d6", alpha = 0.95 }, -- the clock's text
 	front = { hex = "#b1b9f9", alpha = 1 }, -- periwinkle accent
 }
-local dockBarMode = hs.settings.get("dockBarMode") or "auto"
-local dockBarCanvas, dockBarScreen, dockBarH
-local DOCK_SKIP = { -- by bundle ID
+if hs.settings.get("shelfMode") then -- the shelf's old name; remove after a reload
+	hs.settings.set("shelfMode", hs.settings.get("shelfMode"))
+	hs.settings.clear("shelfMode")
+end
+local shelfMode = hs.settings.get("shelfMode") or "auto"
+local shelfCanvas, shelfScreen, shelfH
+local SHELF_SKIP = { -- by bundle ID
 	["com.superultra.Homerow"] = true,
-	["com.apple.finder"] = true, -- always running; never on the bar
+	["com.apple.finder"] = true, -- always running; never on the shelf
 }
-local DOCK_WHEN_RUNNING = {
+local SHELF_WHEN_RUNNING = {
 	["com.apple.Notes"] = true,
 	["net.sourceforge.skim-app.skim"] = true,
 	["com.spotify.client"] = true,
@@ -2505,78 +2509,78 @@ local DOCK_WHEN_RUNNING = {
 	["com.google.Chrome"] = true,
 	["com.apple.Safari"] = true,
 }
-local DOCK_COMMAND = {
+local SHELF_COMMAND = {
 	label = "Command",
 	action = function()
 		commandMode()
 	end,
 }
-local dockBarPinned, dockBarInDock = {}, {} -- the Dock's apps as { label, id }, and a set of their IDs
-local dockBarExtras = {} -- running apps not in the Dock, as { label, id }, in launch order
-local dockBarApps = {} -- what the bar shows: apps as { label, id }, buttons as { label, action }
+local shelfPinned, shelfInDock = {}, {} -- the Dock's apps as { label, id }, and a set of their IDs
+local shelfExtras = {} -- running apps not in the Dock, as { label, id }, in launch order
+local shelfApps = {} -- what the shelf shows: apps as { label, id }, buttons as { label, action }
 
-local function dockBarRunning(id)
+local function shelfRunning(id)
 	return #hs.application.applicationsForBundleID(id) > 0
 end
 
 -- A regular app (one with a Dock icon) that the Dock doesn't list.
-local function dockBarIsExtra(app)
+local function shelfIsExtra(app)
 	local id = app:bundleID()
-	return id ~= nil and app:kind() == 1 and not DOCK_SKIP[id] and not dockBarInDock[id]
+	return id ~= nil and app:kind() == 1 and not SHELF_SKIP[id] and not shelfInDock[id]
 end
 
-local function dockBarAddExtra(app)
-	if not dockBarIsExtra(app) then
+local function shelfAddExtra(app)
+	if not shelfIsExtra(app) then
 		return
 	end
-	for _, extra in ipairs(dockBarExtras) do
+	for _, extra in ipairs(shelfExtras) do
 		if extra.id == app:bundleID() then
 			return
 		end
 	end
-	table.insert(dockBarExtras, { label = app:name(), id = app:bundleID() })
+	table.insert(shelfExtras, { label = app:name(), id = app:bundleID() })
 end
 
-local function dockBarLoadApps()
-	dockBarPinned, dockBarInDock = {}, {}
+local function shelfLoadApps()
+	shelfPinned, shelfInDock = {}, {}
 	local prefs = hs.plist.read(os.getenv("HOME") .. "/Library/Preferences/com.apple.dock.plist")
 	for _, item in ipairs(prefs and prefs["persistent-apps"] or {}) do
 		local tile = item["tile-data"] or {}
 		local id = tile["bundle-identifier"]
 		if tile["file-label"] and id then
-			table.insert(dockBarPinned, { label = tile["file-label"], id = id })
-			dockBarInDock[id] = true
+			table.insert(shelfPinned, { label = tile["file-label"], id = id })
+			shelfInDock[id] = true
 		end
 	end
 	for _, app in ipairs(hs.application.runningApplications()) do -- launch order unknown at load
-		dockBarAddExtra(app)
+		shelfAddExtra(app)
 	end
 end
 
--- The bar's items now; drops extras that have quit.
-local function dockBarList()
+-- The shelf's items now; drops extras that have quit.
+local function shelfList()
 	local items = {}
-	for _, app in ipairs(dockBarPinned) do
-		if not DOCK_SKIP[app.id] and (not DOCK_WHEN_RUNNING[app.id] or dockBarRunning(app.id)) then
+	for _, app in ipairs(shelfPinned) do
+		if not SHELF_SKIP[app.id] and (not SHELF_WHEN_RUNNING[app.id] or shelfRunning(app.id)) then
 			table.insert(items, app)
 		end
 	end
-	table.insert(items, DOCK_COMMAND)
+	table.insert(items, SHELF_COMMAND)
 	local kept = {}
-	for _, extra in ipairs(dockBarExtras) do
-		if dockBarRunning(extra.id) then
+	for _, extra in ipairs(shelfExtras) do
+		if shelfRunning(extra.id) then
 			table.insert(kept, extra)
 			table.insert(items, extra)
 		end
 	end
-	dockBarExtras = kept
+	shelfExtras = kept
 	return items
 end
 
-local function dockBarWanted()
-	if dockBarMode == "shown" then
+local function shelfWanted()
+	if shelfMode == "shown" then
 		return true
-	elseif dockBarMode == "hidden" then
+	elseif shelfMode == "hidden" then
 		return false
 	end
 	for _, screen in ipairs(hs.screen.allScreens()) do
@@ -2587,21 +2591,21 @@ local function dockBarWanted()
 	return true
 end
 
-local function dockBarDelete()
-	if dockBarCanvas then
-		dockBarCanvas:delete()
-		dockBarCanvas, dockBarScreen = nil, nil
+local function shelfDelete()
+	if shelfCanvas then
+		shelfCanvas:delete()
+		shelfCanvas, shelfScreen = nil, nil
 	end
 end
 
--- Colors only; the layout is fixed until the bar is rebuilt.
-local function dockBarColor()
-	if not dockBarCanvas then
+-- Colors only; the layout is fixed until the shelf is rebuilt.
+local function shelfColor()
+	if not shelfCanvas then
 		return
 	end
 	local front = hs.application.frontmostApplication()
 	local frontID = front and front:bundleID()
-	for i, app in ipairs(dockBarApps) do
+	for i, app in ipairs(shelfApps) do
 		local level = "idle"
 		if not app.id then
 			level = "running" -- a Hammerspoon button, always available
@@ -2610,28 +2614,28 @@ local function dockBarColor()
 		elseif #hs.application.applicationsForBundleID(app.id) > 0 then
 			level = "running"
 		end
-		dockBarCanvas[i + 1].textColor = DOCK_COLORS[level]
+		shelfCanvas[i + 1].textColor = SHELF_COLORS[level]
 	end
 end
 
-local function dockBarBuild()
-	dockBarDelete()
-	if not dockBarWanted() then
+local function shelfBuild()
+	shelfDelete()
+	if not shelfWanted() then
 		return
 	end
-	dockBarApps = dockBarList()
+	shelfApps = shelfList()
 	local screen = hs.screen.primaryScreen()
 	local f = screen:frame()
 	local style = { font = clockFont, size = clockSize }
-	dockBarH = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
+	shelfH = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
 	-- Names two spaces apart; each click target takes half the gap on either side.
 	local pad = hs.drawing.getTextDrawingSize("  ", style).w / 2
 	local widths, total = {}, 0
-	for i, app in ipairs(dockBarApps) do
+	for i, app in ipairs(shelfApps) do
 		widths[i] = math.ceil(hs.drawing.getTextDrawingSize(app.label, style).w + 2 * pad)
 		total = total + widths[i]
 	end
-	local canvas = hs.canvas.new({ x = f.x, y = f.y + f.h - dockBarH, w = f.w, h = dockBarH })
+	local canvas = hs.canvas.new({ x = f.x, y = f.y + f.h - shelfH, w = f.w, h = shelfH })
 	canvas:level(hs.canvas.windowLevels.floating) -- above normal windows
 	canvas:behavior({ "canJoinAllSpaces", "stationary" })
 	canvas:clickActivating(false) -- a click focuses the app, not Hammerspoon
@@ -2643,7 +2647,7 @@ local function dockBarBuild()
 		strokeWidth = 1,
 	})
 	local x = math.max(0, (f.w - total) / 2) -- centered, like the Dock
-	for i, app in ipairs(dockBarApps) do
+	for i, app in ipairs(shelfApps) do
 		canvas:appendElements({
 			type = "text",
 			id = tostring(i),
@@ -2651,60 +2655,60 @@ local function dockBarBuild()
 			textFont = clockFont,
 			textSize = clockSize,
 			textAlignment = "center",
-			frame = { x = x, y = CLOCK_PAD_Y, w = widths[i], h = dockBarH - CLOCK_PAD_Y },
+			frame = { x = x, y = CLOCK_PAD_Y, w = widths[i], h = shelfH - CLOCK_PAD_Y },
 			trackMouseUp = true,
 		})
 		x = x + widths[i]
 	end
 	canvas:mouseCallback(function(_, message, id)
-		local app = message == "mouseUp" and dockBarApps[tonumber(id)]
+		local app = message == "mouseUp" and shelfApps[tonumber(id)]
 		if app and app.action then
 			app.action()
 		elseif app then
 			hs.application.launchOrFocusByBundleID(app.id)
 		end
 	end)
-	dockBarCanvas, dockBarScreen = canvas, screen
-	dockBarColor()
+	shelfCanvas, shelfScreen = canvas, screen
+	shelfColor()
 	canvas:show()
 end
 
--- Height to leave free at the bottom of this screen (0 while the bar is hidden or elsewhere).
-local function dockBarReserve(screen)
-	if dockBarCanvas and dockBarScreen and screen:id() == dockBarScreen:id() then
-		return dockBarH
+-- Height to leave free at the bottom of this screen (0 while the shelf is hidden or elsewhere).
+local function shelfReserve(screen)
+	if shelfCanvas and shelfScreen and screen:id() == shelfScreen:id() then
+		return shelfH
 	end
 	return 0
 end
 
-setDockBarMode = function(mode)
-	dockBarMode = mode
-	hs.settings.set("dockBarMode", mode)
-	dockBarBuild()
-	hs.alert.show("Dock bar " .. mode .. (mode == "auto" and (dockBarCanvas and " (shown)" or " (hidden)") or ""), 1)
+setShelfMode = function(mode)
+	shelfMode = mode
+	hs.settings.set("shelfMode", mode)
+	shelfBuild()
+	hs.alert.show("Shelf " .. mode .. (mode == "auto" and (shelfCanvas and " (shown)" or " (hidden)") or ""), 1)
 end
 
-dockBarLoadApps()
+shelfLoadApps()
 -- Globals, so the watchers aren't garbage-collected.
 ---@diagnostic disable-next-line: lowercase-global
 -- Launches and quits change which apps show; a short wait lets a quit app leave the running list.
-local dockBarRebuild = hs.timer.delayed.new(0.5, dockBarBuild)
-dockBarAppWatcher = hs.application.watcher.new(function(_, event, app)
+local shelfRebuild = hs.timer.delayed.new(0.5, shelfBuild)
+shelfAppWatcher = hs.application.watcher.new(function(_, event, app)
 	local e = hs.application.watcher
 	if event == e.launched then
 		if app then
-			dockBarAddExtra(app)
+			shelfAddExtra(app)
 		end
-		dockBarRebuild:start()
+		shelfRebuild:start()
 	elseif event == e.terminated then
-		dockBarRebuild:start()
+		shelfRebuild:start()
 	elseif event == e.activated then
-		dockBarColor()
+		shelfColor()
 	end
 end):start()
 ---@diagnostic disable-next-line: lowercase-global
-dockBarScreenWatcher = hs.screen.watcher.new(dockBarBuild):start()
-dockBarBuild()
+shelfScreenWatcher = hs.screen.watcher.new(shelfBuild):start()
+shelfBuild()
 
 --- Window Management ---
 -- lmr
@@ -2721,7 +2725,7 @@ local function moveAndResize(xRatio, yRatio, wRatio, hRatio)
 	local f = win:frame()
 	local screen = win:screen()
 	local max = screen:frame()
-	max.h = max.h - dockBarReserve(screen)
+	max.h = max.h - shelfReserve(screen)
 	f.x = max.x + (max.w * xRatio)
 	f.y = max.y + (max.h * yRatio)
 	f.w = max.w * wRatio
@@ -2754,7 +2758,7 @@ hs.hotkey.bind(ca, "y", function()
 	moveAndResize(0, 0, 1, 0.5)
 end) -- Top half
 hs.hotkey.bind(ca, "f", function()
-	moveAndResize(0.5, 0.5, 1, 0.5)
+	moveAndResize(0, 0.5, 1, 0.5)
 end) -- Bottom half
 
 --- Fourths - Corners ---
