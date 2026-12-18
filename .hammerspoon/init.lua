@@ -2558,6 +2558,8 @@ if hs.settings.get("shelfMode") then -- the shelf's old name; remove after a rel
 end
 local shelfMode = hs.settings.get("shelfMode") or "auto"
 local shelfCanvas, shelfScreen, shelfH
+local SHELF_SIZE = 14.5 -- Alacritty's font size (~/.config/alacritty/alacritty.toml)
+local SHELF_PAD_Y = 1 -- tighter than the clock's, to keep the strip thin
 local SHELF_SKIP = { -- by bundle ID
 	["com.superultra.Homerow"] = true,
 	["com.apple.finder"] = true, -- always running; never on the shelf
@@ -2691,8 +2693,8 @@ local function shelfBuild()
 	shelfApps = shelfList()
 	local screen = hs.screen.primaryScreen()
 	local f = screen:frame()
-	local style = { font = clockFont, size = clockSize }
-	shelfH = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * CLOCK_PAD_Y
+	local style = { font = clockFont, size = SHELF_SIZE }
+	shelfH = math.ceil(hs.drawing.getTextDrawingSize("0", style).h) + 2 * SHELF_PAD_Y
 	-- Names two spaces apart; each click target takes half the gap on either side.
 	local pad = hs.drawing.getTextDrawingSize("  ", style).w / 2
 	local widths, total = {}, 0
@@ -2718,9 +2720,9 @@ local function shelfBuild()
 			id = tostring(i),
 			text = app.label,
 			textFont = clockFont,
-			textSize = clockSize,
+			textSize = SHELF_SIZE,
 			textAlignment = "center",
-			frame = { x = x, y = CLOCK_PAD_Y, w = widths[i], h = shelfH - CLOCK_PAD_Y },
+			frame = { x = x, y = SHELF_PAD_Y, w = widths[i], h = shelfH - SHELF_PAD_Y },
 			trackMouseUp = true,
 		})
 		x = x + widths[i]
