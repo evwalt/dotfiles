@@ -2351,6 +2351,10 @@ local function cmdClose()
 end
 cmdTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 	local key, flags = hs.keycodes.map[event:getKeyCode()], event:getFlags()
+	if flags.ctrl and flags.alt and flags.cmd and flags.shift and (key == ";" or key == "z") then
+		cmdClose() -- the keys that open command mode also close it
+		return true
+	end
 	local ctrlOnly = flags.ctrl and not (flags.cmd or flags.alt)
 	local older = key == "up" or (ctrlOnly and key == "p")
 	local newer = key == "down" or (ctrlOnly and key == "n")
@@ -2417,6 +2421,10 @@ cmdTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(event)
 end)
 -- fill: text to start with, like "ct " from a named command in search.
 commandMode = function(fill)
+	if fill == nil and cmdTap:isEnabled() then -- opening it again (H-;, H-z, the dock bar) closes it
+		cmdClose()
+		return
+	end
 	cmd.text, cmd.cursor, cmd.error, cmd.selected, cmd.top = {}, 0, nil, 1, 1
 	cmd.mode, cmd.pending, cmd.showAll = "insert", nil, false
 	cmd.undo, cmd.redo = nil, nil
