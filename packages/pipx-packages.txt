@@ -2,24 +2,25 @@ venvs are in /Users/evan/.local/pipx/venvs
 apps are exposed on your $PATH at /Users/evan/.local/bin
 manual pages are exposed at /Users/evan/.local/share/man
 shell completions are exposed at /Users/evan/.local/share
-   package black 26.10.1, installed using Python 3.13.18
+   package black 26.12.0, installed using Python 3.13.18
     - black
     - blackd
+    - blackd-format
    package cmake 4.5.1, installed using Python 3.13.18
     - ccmake
     - cmake
     - cpack
     - ctest
-   package poetry 2.5.2, installed using Python 3.13.18
+   package poetry 2.5.3, installed using Python 3.13.18
     - poetry
    package pyright 1.1.414, installed using Python 3.13.18
     - pyright
     - pyright-langserver
     - pyright-python
     - pyright-python-langserver
-   package ruff 0.17.6, installed using Python 3.13.18
+   package ruff 0.17.8, installed using Python 3.13.18
     - ruff
-   package sqlfluff 4.6.0, installed using Python 3.13.18
+   package sqlfluff 4.6.1, installed using Python 3.13.18
     - sqlfluff
    package vsg 3.36.0, installed using Python 3.13.18
     - vsg
