@@ -4,7 +4,7 @@ set -euo pipefail
 shopt -s nullglob
 
 bk=~/Library/CloudStorage/Dropbox/bk
-arch=$bk/archive/reminders
+arch=$bk/reminders
 mkdir -p "$arch"
 
 # date-HHMM; if that minute is already taken (in bk or archive), append -2, -3, ...

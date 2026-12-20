@@ -17,14 +17,17 @@ PROFILE_PATH="$(
 
 DB="$FIREFOX_DIR/$PROFILE_PATH/places.sqlite"
 # OUT_DIR="$PWD"
-OUT_DIR="${FHD_OUT_DIR:-$HOME/Library/CloudStorage/Dropbox/bk}"
-KEEP=5
+OUT_DIR="${FHD_OUT_DIR:-$HOME/Library/CloudStorage/Dropbox/bk/browser/firefox-desktop-history}"
+# Dumps share this folder with the archived ones, so nothing is pruned unless
+# FHD_KEEP is set (it keeps only the newest $FHD_KEEP dumps in OUT_DIR).
+KEEP="${FHD_KEEP:-0}"
 
 TIMESTAMP="$(date +%Y-%m-%d_%H-%M-%S)"
 OUT="$OUT_DIR/firefox-history-$TIMESTAMP.txt"
 
 # Write under a .part name so a failed export is never counted as a dump.
 PART="$OUT.part"
+mkdir -p "$OUT_DIR"
 echo "### firefox-history-export" > "$PART"
 
 TMP="/tmp/places_copy_$$.sqlite"
@@ -42,7 +45,7 @@ mv "$PART" "$OUT"
 
 echo "History written to $OUT"
 
-# Prune everything but the newest $KEEP. Archiving is manual.
+# Prune everything but the newest $KEEP, only when FHD_KEEP is set.
 dumps=("$OUT_DIR"/firefox-history-*.txt(N))
-(( $#dumps > KEEP )) && rm -f -- "${(@)dumps[1,-KEEP-1]}"
+(( KEEP > 0 && $#dumps > KEEP )) && rm -f -- "${(@)dumps[1,-KEEP-1]}"
 true
