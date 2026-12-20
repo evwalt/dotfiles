@@ -121,3 +121,25 @@ body::after, #navigator-toolbox::after { appearance: none !important; }
 .browserStack > browser {
   border-radius: 0 !important;
 }
+
+/* ---------- hover close button ----------
+ * In the collapsed strip Firefox shows a 15px round X at the tab's top-left on hover;
+ * clicking it closes the tab. Shrink it so it covers less of the favicon. */
+#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-close-button {
+  width: 13px !important;
+  height: 13px !important;
+  padding: 2.5px !important;
+  top: -2px !important;
+  inset-inline-start: 0 !important;
+}
+
+/* ---------- hover close button ----------
+ * In the collapsed strip Firefox shows a 15px round X at the tab's top-left on hover;
+ * clicking it closes the tab. Shrink it so it covers less of the favicon. */
+#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-close-button {
+  width: 13px !important;
+  height: 13px !important;
+  padding: 2.5px !important;
+  top: -2px !important;
+  inset-inline-start: 0 !important;
+}
