@@ -124,6 +124,9 @@ alias skl="jq -r '.skills | to_entries[] | \"\(.key)  \(.value.source)  \(.value
 # "skills display logs"
 alias skdl="less ~/packages/agent-skills.txt"
 
+# --- typst ---
+alias tp="tinymist preview --root . --open --invert-colors=auto --data-plane-host 127.0.0.1:0 --control-plane-host 127.0.0.1:0"
+
 # --- tmuxinator ---
 alias tx="tmuxinator"
 # txs: sidecar session.
