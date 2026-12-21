@@ -6,7 +6,7 @@ It's a personal config, not a framework. Borrow whatever's useful; the pieces be
 
 ## Theme: Harbor Night
 
-A custom low-glare dark palette with a periwinkle accent and muted accent colors, applied across Alacritty, Neovim, tmux, Zsh, delta, lazygit, Hammerspoon, Firefox, and Claude Code.
+A custom low-glare dark palette with a periwinkle accent and muted accent colors, applied across Alacritty, Neovim, tmux, Zsh, delta, lazygit, Hammerspoon, Firefox, BreakTimer, and Claude Code. My site, [evanwalter.dev](https://evanwalter.dev), uses it too, along with a light companion.
 
 ![Harbor Night in Neovim](.github/assets/harbor-night-nvim.png)
 
@@ -17,6 +17,7 @@ Where it's defined:
 - Terminal palette: [`.config/alacritty/alacritty.toml`](.config/alacritty/alacritty.toml)
 - Neovim: a recolor of [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (tokyonight-night) in [`.config/nvim/lua/config/plugins/theme.lua`](.config/nvim/lua/config/plugins/theme.lua)
 - Claude Code: [`.claude/themes/harbor-night.json`](.claude/themes/harbor-night.json)
+- BreakTimer: [`config.json`](Library/Application%20Support/BreakTimer/config.json)
 
 ## Highlights
 
@@ -35,6 +36,8 @@ Where it's defined:
 - **Desk and Laptop modes:** when the monitors change, a prompt switches the Dock delay, the shelf, and the keyboard layout.
 - **Floating clock** with a battery readout and countdown timers. Timers persist across reloads.
 - **Firefox extras:** a focus border when more than one window is open, a toggle for the hidden bars, and a history dump when Firefox quits.
+
+**Coding agents** ([`scripts/git-hooks`](scripts/git-hooks)): Git hooks hold every agent to the same commit rules. They reject a subject that isn't a Conventional Commit, and strip AI co-author lines and session links. [`agents-sync`](scripts/agents-sync) keeps shared instructions identical across agents that can't import them, and [`agent-usage`](scripts/agent-usage) shows how much of my Claude Code and Codex limits is left.
 
 **Scripts** ([`scripts/`](scripts)): small tools such as `ct` (terminal countdown timer), `msgs` (read iMessages with contact names, read-only), and `ytt` (save a YouTube transcript).
 
