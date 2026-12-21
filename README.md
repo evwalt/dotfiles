@@ -1,6 +1,6 @@
 # Dotfiles
 
-My macOS setup, built around Neovim, Zsh, tmux, Hammerspoon, and a Dvorak keyboard, managed with [yadm](https://yadm.io) so every file stays at its normal path under `$HOME`.
+This repository holds my macOS setup, built around Neovim, Zsh, tmux, Hammerspoon, and a Dvorak keyboard. I manage it with [yadm](https://yadm.io) so that every file stays at its normal path under `$HOME`.
 
 I maintain this configuration for my own daily work, and you're welcome to borrow anything useful. The sections below highlight the parts most worth exploring.
 
