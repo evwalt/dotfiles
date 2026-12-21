@@ -34,10 +34,6 @@ Where it's defined:
   <img src=".github/assets/hammerspoon-search.png" alt="Search panel listing every picker item, command, and Hyper key" width="420" align="top">
 </p>
 
-<p>
-  <img src=".github/assets/hammerspoon-search-query.png" alt="Search narrowed to seven toggles by the query tog c" width="420">
-</p>
-
 - **Hyper-key pickers:** one combo opens a hint panel of sub-keys, each mirrored on the other hand for Dvorak. Toggles show their state inline ("Toggle Clock [shown]").
 - **Search and command mode:** fuzzy search across every picker item and Hyper key, and a vim-style `:` prompt with normal and insert modes, counts, and history. It runs any item by name and starts countdown timers (`ct 30m -m "Deep work"`).
 - **Window snapping:** Ctrl-Alt layouts for halves, thirds, two-thirds, fourths, and maximize.
