@@ -91,7 +91,11 @@ body::after, #navigator-toolbox::after { appearance: none !important; }
     transform: translateX(calc(var(--hn-peek) - var(--hn-strip-w)));
     transition: transform var(--hn-speed) ease;
   }
-  & #sidebar-container:is(:hover, :focus-within, :has([open])) { transform: none; }
+  /* Not tabs: Firefox leaves [open] on a tab after its hover preview slides to another
+   * tab, which kept the strip out for good. */
+  & #sidebar-container:is(:hover, :focus-within, :has([open]:not(.tabbrowser-tab))) {
+    transform: none;
+  }
 
   & #navigator-toolbox {
     position: fixed !important;
