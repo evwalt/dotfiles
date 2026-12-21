@@ -1,0 +1,95 @@
+{
+	"settings": {
+		"autoLaunch": true,
+		"breaksEnabled": true,
+		"notificationType": "POPUP",
+		"breakFrequencySeconds": 1200,
+		"breakLengthSeconds": 20,
+		"postponeLengthSeconds": 120,
+		"postponeLimit": 0,
+		"workingHoursEnabled": false,
+		"workingHoursMonday": {
+			"enabled": true,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"workingHoursTuesday": {
+			"enabled": true,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"workingHoursWednesday": {
+			"enabled": true,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"workingHoursThursday": {
+			"enabled": true,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"workingHoursFriday": {
+			"enabled": true,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"workingHoursSaturday": {
+			"enabled": false,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"workingHoursSunday": {
+			"enabled": false,
+			"ranges": [
+				{
+					"fromMinutes": 540,
+					"toMinutes": 1080
+				}
+			]
+		},
+		"idleResetEnabled": true,
+		"idleResetLengthSeconds": 300,
+		"idleResetNotification": true,
+		"soundType": "NONE",
+		"breakSoundVolume": 0.7,
+		"breakTitle": "Time for a break!",
+		"breakMessage": "Rest your eyes. Stretch your legs. Breathe. Relax.",
+		"backgroundColor": "#181a2c",
+		"textColor": "#b1b9f9",
+		"showBackdrop": true,
+		"backdropOpacity": 0.7,
+		"endBreakEnabled": true,
+		"skipBreakEnabled": false,
+		"postponeBreakEnabled": false,
+		"immediatelyStartBreaks": true,
+		"backdropColor": "#0c0c16",
+		"gongEnabled": true
+	},
+	"appInitialized": true,
+	"settingsVersion": 2,
+	"disableEndTime": null
+}
