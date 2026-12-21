@@ -3,7 +3,7 @@ return {
 	ft = "typst",
 	version = "1.*",
 	keys = {
-		{ "<space>o", "<cmd>TypstPreviewToggle<cr>", ft = "typst", desc = "Toggle Typst preview" },
+		{ "<space>o", "<cmd>TypstPreview<cr>", ft = "typst", desc = "Open Typst preview" },
 	},
 	opts = {
 		invert_colors = "auto",
