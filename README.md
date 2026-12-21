@@ -31,7 +31,7 @@ Where it's defined:
 
 <p>
   <img src=".github/assets/hammerspoon-picker.png" alt="Hammerspoon picker hint panel" width="340" align="top">
-  <img src=".github/assets/hammerspoon-search.png" alt="Fuzzy search across every picker, with the query tog c" width="440" align="top">
+  <img src=".github/assets/hammerspoon-search.png" alt="Search panel listing every picker item, command, and Hyper key" width="420" align="top">
 </p>
 
 - **Hyper-key pickers:** one combo opens a hint panel of sub-keys, each mirrored on the other hand for Dvorak. Toggles show their state inline ("Toggle Clock [shown]").
