@@ -27,7 +27,7 @@ Where it's defined:
 
 **Hammerspoon desktop layer** ([`.hammerspoon/init.lua`](.hammerspoon/init.lua)): a single Lua config that does the work of a launcher, window manager, and status bar, all from the keyboard.
 
-![Hammerspoon picker hint panel](.github/assets/hammerspoon-picker.png)
+<img src=".github/assets/hammerspoon-picker.png" alt="Hammerspoon picker hint panel" width="380">
 
 - **Hyper-key pickers:** one combo opens a hint panel of sub-keys, each mirrored on the other hand for Dvorak. Toggles show their state inline ("Toggle Clock [shown]").
 - **Search and command mode:** fuzzy search across every picker item and Hyper key, and a vim-style `:` prompt with normal and insert modes, counts, and history. It runs any item by name and starts countdown timers (`ct 30m -m "Deep work"`).
