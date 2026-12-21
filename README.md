@@ -2,7 +2,7 @@
 
 My macOS setup, built around Neovim, Zsh, tmux, Hammerspoon, and a Dvorak keyboard, managed with [yadm](https://yadm.io) so every file stays at its normal path under `$HOME`.
 
-It's a personal config, not a framework. Borrow whatever's useful; the pieces below are the ones most worth a look.
+I maintain this configuration for my own daily work, and you're welcome to borrow anything useful. The sections below highlight the parts most worth exploring.
 
 ## Theme: Harbor Night
 
