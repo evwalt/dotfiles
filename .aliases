@@ -69,7 +69,7 @@ alias ltexkill='pkill -f LtexLanguageServerLauncher'
 
 # --- neovim ---
 alias n="nvim"
-alias nu="nvim --headless '+Lazy! sync' +qa && yadm-public add ~/.config/nvim/lazy-lock.json && (yadm-public diff --cached --quiet || (yadm-public commit -m 'chore(nvim): bump deps' && yadm-public push))"
+alias nu="nvim --headless '+Lazy! sync' '+lua require([[nvim-treesitter]]).update():wait(300000)' +qa && yadm-public add ~/.config/nvim/lazy-lock.json && (yadm-public diff --cached --quiet || (yadm-public commit -m 'chore(nvim): bump deps' && yadm-public push))"
 alias nuq="{ nu; } >/dev/null 2>&1 && echo 'nu: ok' || echo 'nu: failed (run nu to see why)'"
 # "bob log": installed Neovim versions, color codes stripped
 bobl() {
@@ -209,7 +209,7 @@ nup() {
 # weekly update
 wup() {
   local failed=0
-  nvim --headless '+Lazy! sync' +qa || { echo 'Lazy sync failed'; failed=1; }
+  nvim --headless '+Lazy! sync' '+lua require([[nvim-treesitter]]).update():wait(300000)' +qa || { echo 'Lazy sync failed'; failed=1; }
   pipx upgrade-all                  || { echo 'pipx failed'; failed=1; }
   nup                               || { echo 'npm failed'; failed=1; }
   rustup update                     || { echo 'rustup failed'; failed=1; }
