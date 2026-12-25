@@ -2725,6 +2725,7 @@ local SHELF_SIZE = 13
 local SHELF_PAD_Y = 0
 local SHELF_SKIP = { -- by bundle ID
 	["com.superultra.Homerow"] = true,
+	["com.pais.handy"] = true,
 	["com.apple.finder"] = true, -- always running; never on the shelf
 }
 local SHELF_WHEN_RUNNING = {
