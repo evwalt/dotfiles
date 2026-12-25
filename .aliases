@@ -69,8 +69,50 @@ alias ltexkill='pkill -f LtexLanguageServerLauncher'
 
 # --- neovim ---
 alias n="nvim"
-alias nu="nvim --headless '+Lazy! sync' '+lua require([[nvim-treesitter]]).update():wait(300000)' +qa && yadm-public add ~/.config/nvim/lazy-lock.json && (yadm-public diff --cached --quiet || (yadm-public commit -m 'chore(nvim): bump deps' && yadm-public push))"
-alias nuq="{ nu; } >/dev/null 2>&1 && echo 'nu: ok' || echo 'nu: failed (run nu to see why)'"
+unalias nu nuq 2>/dev/null || true
+_nvim_sync() {
+  setopt localoptions localtraps
+  trap 'return 130' INT
+  if ! curl -fsSI --connect-timeout 3 --max-time 5 https://github.com/ >/dev/null 2>&1; then
+    print -u2 'Neovim update skipped: GitHub is unreachable.'
+    return 69
+  fi
+  local error_log sync_status=0
+  error_log=$(mktemp) || return 1
+  {
+    nvim --headless '+lua require("config.lazy").sync()' +cquit 2>"$error_log" || sync_status=$?
+    return $sync_status
+  } always {
+    if (( sync_status == 130 || TRY_BLOCK_INTERRUPT )); then
+      print -u2 'Neovim update cancelled.'
+    else
+      cat -- "$error_log" >&2
+    fi
+    rm -f -- "$error_log"
+  }
+}
+nu() {
+  local lockfile="$HOME/.config/nvim/lazy-lock.json"
+  local diff_status=0
+  _nvim_sync || return $?
+  yadm-public diff --quiet HEAD -- "$lockfile" || diff_status=$?
+  case $diff_status in
+    0) return 0 ;;
+    1) yadm-public commit --only -m 'chore(nvim): bump deps' -- "$lockfile" && yadm-public push ;;
+    *) return $diff_status ;;
+  esac
+}
+nuq() {
+  local status_code=0
+  nu >/dev/null 2>&1 || status_code=$?
+  case $status_code in
+    0) print 'nu: ok' ;;
+    69) print -u2 'Neovim update skipped: GitHub is unreachable.' ;;
+    130) print -u2 'Neovim update cancelled.' ;;
+    *) print -u2 'nu: failed (run nu to see why)' ;;
+  esac
+  return $status_code
+}
 # "bob log": installed Neovim versions, color codes stripped
 bobl() {
   local out
@@ -208,8 +250,13 @@ nup() {
 }
 # weekly update
 wup() {
-  local failed=0
-  nvim --headless '+Lazy! sync' '+lua require([[nvim-treesitter]]).update():wait(300000)' +qa || { echo 'Lazy sync failed'; failed=1; }
+  local failed=0 nvim_status=0
+  _nvim_sync || nvim_status=$?
+  case $nvim_status in
+    0) ;;
+    69|130) return $nvim_status ;;
+    *) echo 'Neovim update failed'; failed=1 ;;
+  esac
   pipx upgrade-all                  || { echo 'pipx failed'; failed=1; }
   nup                               || { echo 'npm failed'; failed=1; }
   rustup update                     || { echo 'rustup failed'; failed=1; }
@@ -262,8 +309,13 @@ hck() {
 }
 # weekly update, log, yadm track all, and history job check (the daily job commits AI history)
 wua() {
-  local failed=0
-  wup  || failed=1
+  local failed=0 update_status=0
+  wup || update_status=$?
+  case $update_status in
+    0) ;;
+    69|130) return $update_status ;;
+    *) failed=1 ;;
+  esac
   wl   || failed=1
   wuta || failed=1
   hck  || failed=1

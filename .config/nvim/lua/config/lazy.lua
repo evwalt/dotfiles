@@ -47,3 +47,44 @@ require("lazy").setup({
 	-- automatically check for plugin updates
 	checker = { enabled = true },
 })
+
+local M = {}
+
+function M.sync()
+	-- Give headless updates a clean exit status when Ctrl-C interrupts a wait.
+	local interrupt = assert(vim.uv.new_signal())
+	interrupt:start("sigint", function()
+		interrupt:stop()
+		vim.schedule(function()
+			vim.cmd("cquit 130")
+		end)
+	end)
+
+	local ok, err = pcall(function()
+		require("lazy").sync({ wait = true, show = false })
+		local config = require("lazy.core.config")
+		local has_errors = require("lazy.core.plugin").has_errors
+		for _, plugins in ipairs({ config.plugins, config.to_clean }) do
+			for _, plugin in pairs(plugins) do
+				if has_errors(plugin) then
+					error("Lazy sync failed for " .. plugin.name, 0)
+				end
+			end
+		end
+		local done, result = require("nvim-treesitter").update():pwait(300000)
+		if not done then
+			error("Tree-sitter update: " .. tostring(result), 0)
+		elseif not result then
+			error("Tree-sitter update failed", 0)
+		end
+	end)
+
+	interrupt:close()
+	if not ok then
+		io.stderr:write(tostring(err) .. "\n")
+		vim.cmd("cquit 1")
+	end
+	vim.cmd("qa")
+end
+
+return M
